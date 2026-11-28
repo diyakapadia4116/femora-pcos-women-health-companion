@@ -246,7 +246,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
               style={{
                 width:
                   cycleDay > 0
-                    ? `${Math.min(100, (cycleDay / (d?.cycle?.cycle_length || 28)) * 100)}%`
+                    ? `${Math.min(100, (cycleDay / (d?.cycle?.total_cycle_length || 28)) * 100)}%`
                     : '0%',
               }}
             />

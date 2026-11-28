@@ -40,7 +40,7 @@ export default function CycleTrackerPage({ onShowToast }) {
   const [newLog, setNewLog] = useState({
     start_date: '',
     period_duration: 5,
-    cycle_length: 28,
+    cycle_length: 21,
     flow_intensity: 'Medium',
     cervical_mucus: 'Dry / None',
     notes: ''
@@ -76,7 +76,7 @@ export default function CycleTrackerPage({ onShowToast }) {
     setConfirmDeleteId(null);
     const recentEntry = cycleData?.history?.[0];
     const defaultDuration = Number(recentEntry?.period_duration || recentEntry?.duration) || 5;
-    const defaultCycleLen = Number(recentEntry?.cycle_length || recentEntry?.length) || 28;
+    const defaultCycleLen = Number(recentEntry?.cycle_length || recentEntry?.length) || 21;
     setNewLog({
       start_date: prefillDate || toLocalIso(new Date()),
       period_duration: defaultDuration,
@@ -99,7 +99,7 @@ export default function CycleTrackerPage({ onShowToast }) {
     setNewLog({
       start_date: log.start_date,
       period_duration: Number(log.period_duration || log.duration) || 5,
-      cycle_length: Number(log.cycle_length || log.length) || 28,
+      cycle_length: Number(log.cycle_length || log.length) || 21,
       flow_intensity: log.flow_intensity || log.flow || 'Medium',
       cervical_mucus: log.cervical_mucus || 'Dry / None',
       notes: log.notes || ''
@@ -121,7 +121,7 @@ export default function CycleTrackerPage({ onShowToast }) {
       const rawDuration = Number(newLog.period_duration);
       const rawCycleLen = Number(newLog.cycle_length);
       const duration = Math.max(1, Math.min(30, Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 5));
-      const cycleLen = Math.max(15, Math.min(180, Number.isFinite(rawCycleLen) && rawCycleLen > 0 ? rawCycleLen : 28));
+      const cycleLen = Math.max(7, Math.min(180, Number.isFinite(rawCycleLen) && rawCycleLen > 0 ? rawCycleLen : 21));
       const payload = {
         ...newLog,
         cycle_length: cycleLen,
@@ -182,7 +182,8 @@ export default function CycleTrackerPage({ onShowToast }) {
     has_data: false,
     current_cycle_day: 0,
     current_phase: 'Awaiting First Period Date',
-    predicted_cycle_length: 28,
+    predicted_cycle_length: 21,
+    total_cycle_length: 26,
     regularity_status: 'No cycles recorded yet',
     next_period_estimate: 'Log start date to estimate',
     ovulation_window: 'Log start date to estimate',
@@ -209,7 +210,7 @@ export default function CycleTrackerPage({ onShowToast }) {
         id: editingId || 'preview',
         start_date: newLog.start_date,
         period_duration: Number(newLog.period_duration) || 5,
-        cycle_length: Number(newLog.cycle_length) || 28,
+        cycle_length: Number(newLog.cycle_length) || 21,
         flow: newLog.flow_intensity || 'Medium',
         cervical_mucus: newLog.cervical_mucus,
         notes: newLog.notes,
@@ -249,14 +250,15 @@ export default function CycleTrackerPage({ onShowToast }) {
       const latestStart = parseLocalIso(latest.start_date);
       const rawLen = Number(latest.cycle_length || latest.length);
       const rawDur = Number(latest.period_duration || latest.duration);
-      const cycleLen = Math.max(15, Math.min(180, Number.isFinite(rawLen) && rawLen > 0 ? rawLen : 28));
+      const gapLen = Math.max(7, Math.min(180, Number.isFinite(rawLen) && rawLen > 0 ? rawLen : 21));
       const duration = Math.max(1, Math.min(30, Number.isFinite(rawDur) && rawDur > 0 ? rawDur : 5));
+      const repeatSpan = duration + gapLen;
 
       for (let cycleNum = 1; cycleNum <= 10; cycleNum++) {
         const futureStart = new Date(
           latestStart.getFullYear(),
           latestStart.getMonth(),
-          latestStart.getDate() + cycleNum * cycleLen
+          latestStart.getDate() + cycleNum * repeatSpan
         );
         for (let i = 0; i < duration; i++) {
           const d = new Date(futureStart.getFullYear(), futureStart.getMonth(), futureStart.getDate() + i);
@@ -432,14 +434,14 @@ export default function CycleTrackerPage({ onShowToast }) {
 
             <div>
               <label htmlFor="cycle-length-days" className="femora-label normal-case tracking-normal">
-                Cycle Length (Days)
+                Gap Between Periods (Days)
               </label>
               <input
                 id="cycle-length-days"
                 type="number"
                 inputMode="numeric"
                 enterKeyHint="next"
-                min="15"
+                min="7"
                 max="180"
                 value={newLog.cycle_length}
                 onChange={(e) =>
@@ -450,11 +452,14 @@ export default function CycleTrackerPage({ onShowToast }) {
                 }
                 onBlur={() => {
                   const n = Number(newLog.cycle_length);
-                  if (!n || n < 15) setNewLog((prev) => ({ ...prev, cycle_length: 28 }));
+                  if (!n || n < 7) setNewLog((prev) => ({ ...prev, cycle_length: 21 }));
                   else if (n > 180) setNewLog((prev) => ({ ...prev, cycle_length: 180 }));
                 }}
                 className="femora-input font-semibold"
               />
+              <span className="text-[11px] text-slate-500 mt-1 block">
+                Days counted from the day after bleeding stops.
+              </span>
             </div>
 
             <div>
@@ -589,13 +594,15 @@ export default function CycleTrackerPage({ onShowToast }) {
         </div>
 
         <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
-          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">Repeating Cycle Length</div>
+          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">Gap Between Periods</div>
           <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {hasData ? `${c.active_cycle_length || c.predicted_cycle_length || 28} Days` : '28 Days'}
+            {hasData ? `${c.active_cycle_length || c.predicted_cycle_length || 21} Days` : '21 Days'}
           </div>
           <div className="text-xs font-semibold text-slate-600">{c.regularity_status}</div>
           <p className="text-[11px] text-slate-500">
-            {hasData ? `Based on ${historyList.length} recorded cycle(s).` : 'Default baseline prior to logging.'}
+            {hasData
+              ? `Total cycle span: ${c.total_cycle_length || ((c.active_period_duration || 5) + (c.active_cycle_length || 21))} days (${historyList.length} logged).`
+              : 'Counted from the day after period ends.'}
           </p>
         </div>
       </div>
@@ -960,7 +967,7 @@ export default function CycleTrackerPage({ onShowToast }) {
 
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-1 bg-white font-bold rounded-lg border border-slate-200 text-slate-700">
-                        {h.length || h.cycle_length || 28}d cycle
+                        {h.length || h.cycle_length || 21}d gap
                       </span>
                       <button
                         type="button"

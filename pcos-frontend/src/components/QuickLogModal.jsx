@@ -16,7 +16,7 @@ const SYMPTOMS_LIST = [
 
 export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast }) {
   const [flowIntensity, setFlowIntensity] = useState('None');
-  const [cycleLength, setCycleLength] = useState(28);
+  const [cycleLength, setCycleLength] = useState(21);
   const [periodDuration, setPeriodDuration] = useState(5);
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const [symptomSeverities, setSymptomSeverities] = useState({});
@@ -60,7 +60,7 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
         await api.addCycleLog({
           start_date: todayStr,
           flow_intensity: flowIntensity,
-          cycle_length: Number(cycleLength) || 28,
+          cycle_length: Number(cycleLength) || 21,
           period_duration: Number(periodDuration) || 5,
           cervical_mucus: cervicalMucus,
           notes: notes
@@ -206,19 +206,19 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
               </div>
               <div>
                 <label htmlFor="quick-cycle-len" className="block text-[11px] font-bold text-rose-800 mb-1">
-                  Cycle Length (Days)
+                  Gap Between Periods (Days)
                 </label>
                 <input
                   id="quick-cycle-len"
                   type="number"
                   inputMode="numeric"
-                  min="15"
+                  min="7"
                   max="180"
                   value={cycleLength}
                   onChange={(e) => setCycleLength(e.target.value === '' ? '' : Number(e.target.value))}
                   onBlur={() => {
                     const n = Number(cycleLength);
-                    if (!n || n < 15) setCycleLength(28);
+                    if (!n || n < 7) setCycleLength(21);
                     else if (n > 180) setCycleLength(180);
                   }}
                   className="femora-input bg-white border-rose-200 px-3 py-1.5 font-semibold"
