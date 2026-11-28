@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 import StickyActionBar from '../components/StickyActionBar';
 
 export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast }) {
@@ -154,14 +155,7 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
   };
 
   if (loading && !profile.email) {
-    return (
-      <PageContainer width="4xl" className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="profile" />;
   }
 
   return (

@@ -16,6 +16,7 @@ import {
 import { api, toLocalIso } from '../services/api';
 import StickyActionBar from '../components/StickyActionBar';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 
 const LIFESTYLE_DRAFT_KEY = 'pcos_lifestyle_draft';
 
@@ -133,16 +134,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
   const recent7 = pastLogs.slice(-7);
 
   if (loading && pastLogs.length === 0) {
-    return (
-      <PageContainer className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((i) => <div key={i} className="h-52 bg-white rounded-3xl border border-slate-200/80" />)}
-          </div>
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="lifestyle" />;
   }
 
   return (

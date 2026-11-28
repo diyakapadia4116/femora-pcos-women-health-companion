@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 
 ChartJS.register(
@@ -64,17 +65,7 @@ export default function AnalyticsPage({ setCurrentRoute }) {
   }, [loadAnalytics]);
 
   if (loading && !analytics) {
-    return (
-      <PageContainer className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((i) => <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />)}
-          </div>
-          <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="analytics" />;
   }
 
   if (errorMsg && !analytics) {

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 
 const TABS = [
   { id: 'nutrition', label: 'Nutrition', icon: Utensils },
@@ -163,15 +164,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
   };
 
   if (loading && !dashboard && recommendations.length === 0) {
-    return (
-      <PageContainer className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="h-12 w-full max-w-md bg-white rounded-2xl border border-slate-200/80" />
-          <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="personalized" />;
   }
 
   return (

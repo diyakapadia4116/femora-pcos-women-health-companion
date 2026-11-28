@@ -17,6 +17,7 @@ import {
 import { api } from '../services/api';
 import Logo from '../components/Logo';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 
 export default function ReportsPage({ user, onShowToast }) {
   const [report, setReport] = useState(null);
@@ -140,14 +141,7 @@ export default function ReportsPage({ user, onShowToast }) {
   };
 
   if (loading && !report) {
-    return (
-      <PageContainer width="4xl" className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="reports" />;
   }
 
   if (errorMsg && !report) {

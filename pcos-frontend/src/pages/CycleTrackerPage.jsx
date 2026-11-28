@@ -17,6 +17,7 @@ import {
 import { api, parseLocalIso, toLocalIso } from '../services/api';
 import StickyActionBar from '../components/StickyActionBar';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 
 export default function CycleTrackerPage({ onShowToast }) {
   const [cycleData, setCycleData] = useState(null);
@@ -292,19 +293,7 @@ export default function CycleTrackerPage({ onShowToast }) {
   };
 
   if (loading && !cycleData) {
-    return (
-      <PageContainer className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-            <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-            <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          </div>
-          <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="cycle" />;
   }
 
   return (

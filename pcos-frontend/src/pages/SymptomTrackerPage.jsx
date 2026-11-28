@@ -13,6 +13,7 @@ import {
 import { api, toLocalIso } from '../services/api';
 import StickyActionBar from '../components/StickyActionBar';
 import PageContainer from '../components/PageContainer';
+import PageSkeleton from '../components/PageSkeleton';
 
 const DRAFT_KEY = 'pcos_symptom_draft';
 
@@ -168,17 +169,7 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
       : SYMPTOM_META.filter((s) => s.category === activeCategory);
 
   if (loading && recentLogs.length === 0) {
-    return (
-      <PageContainer className="animate-pulse">
-        <div aria-busy="true" className="space-y-6">
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-            <div className="xl:col-span-7 h-96 bg-white rounded-3xl border border-slate-200/80" />
-            <div className="xl:col-span-5 h-96 bg-white rounded-3xl border border-slate-200/80" />
-          </div>
-        </div>
-      </PageContainer>
-    );
+    return <PageSkeleton variant="symptoms" />;
   }
 
   return (

@@ -5,6 +5,7 @@ import AppHeader from './components/AppHeader';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileDrawer from './components/MobileDrawer';
 import QuickLogModal from './components/QuickLogModal';
+import PageSkeleton from './components/PageSkeleton';
 import Toast from './components/Toast';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useScrollTop } from './hooks/useScrollTop';
@@ -267,14 +268,7 @@ export default function App() {
             />
 
             <main id="main-content" tabIndex={-1} className="flex-1 pb-shell outline-none">
-              <Suspense
-                fallback={
-                  <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-                    <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
-                    <div className="h-72 bg-white rounded-3xl border border-slate-200/80" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<PageSkeleton variant={currentRoute} />}>
                 {currentRoute === 'dashboard' && (
                   <DashboardPage
                     key={`dash-${dataVersion}`}
