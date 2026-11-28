@@ -481,6 +481,12 @@ export default function CycleTrackerPage({ onShowToast }) {
             </div>
           </div>
 
+          {newLog.start_date && newLog.start_date > todayIso && (
+            <div className="p-3 rounded-2xl bg-teal-50/70 border border-teal-200 text-xs text-teal-900">
+              Upcoming date selected: this entry is saved as a scheduled future period. Today&apos;s active cycle day uses your most recent started period.
+            </div>
+          )}
+
           <StickyActionBar variant="card" className="pt-2">
             <div className="flex flex-wrap justify-between items-center gap-3">
               {editingId ? (
@@ -529,11 +535,17 @@ export default function CycleTrackerPage({ onShowToast }) {
         <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="text-xs font-bold text-teal-700 uppercase tracking-wider">Current Cycle Day</div>
           <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {hasData ? `Day ${c.current_cycle_day}` : 'Not Logged'}
+            {hasData
+              ? (c.current_cycle_day > 0 ? `Day ${c.current_cycle_day}` : 'Upcoming')
+              : 'Not Logged'}
           </div>
           <div className="text-xs font-semibold text-teal-600">{c.current_phase}</div>
           <p className="text-[11px] text-slate-500">
-            {hasData ? `Estimated next period: ${c.next_period_estimate}` : 'Log your period start date to begin.'}
+            {hasData
+              ? (c.current_cycle_day > 0
+                  ? `Estimated next period: ${c.next_period_estimate}`
+                  : `Scheduled start: ${c.next_period_estimate}. Log a past period to see today's cycle day.`)
+              : 'Log your period start date to begin.'}
           </p>
         </div>
 
@@ -906,7 +918,14 @@ export default function CycleTrackerPage({ onShowToast }) {
                         <Droplet className="w-4 h-4 fill-current" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-800">{h.start_date}</div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-slate-800">{h.start_date}</span>
+                          {h.start_date > todayIso && (
+                            <span className="text-[11px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">
+                              Scheduled
+                            </span>
+                          )}
+                        </div>
                         <span className="text-slate-500 text-[11px] block">
                           {h.duration || h.period_duration || 5}d bleeding ({h.flow || h.flow_intensity || 'Medium'})
                         </span>

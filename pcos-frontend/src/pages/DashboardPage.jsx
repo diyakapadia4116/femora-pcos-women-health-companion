@@ -73,7 +73,8 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
     d.has_data && (d.total_logs > 0 || d.cycle || (d.active_symptoms && d.active_symptoms.length > 0) || d.today_lifestyle)
   );
 
-  const cycleDay = d?.cycle?.current_day || null;
+  const hasCycleRecord = Boolean(d?.cycle);
+  const cycleDay = d?.cycle?.current_day || 0;
   const cyclePhase = d?.cycle?.current_phase || 'Awaiting Cycle Log';
   const nextDays = d?.cycle?.next_period_days ?? null;
   const sleepHours = d?.today_lifestyle?.sleep_hours ?? null;
@@ -232,7 +233,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
 
           <div className="min-w-0">
             <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
-              {cycleDay ? `Day ${cycleDay}` : 'Not Logged'}
+              {cycleDay > 0 ? `Day ${cycleDay}` : hasCycleRecord ? 'Upcoming' : 'Not Logged'}
             </div>
             <div className="text-xs font-semibold text-teal-700 mt-0.5 truncate">
               {cyclePhase}
@@ -242,7 +243,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
             <div
               className="bg-teal-700 h-full rounded-full transition-all duration-700"
-              style={{ width: cycleDay ? `${Math.min(100, (cycleDay / 38) * 100)}%` : '0%' }}
+              style={{ width: cycleDay > 0 ? `${Math.min(100, (cycleDay / 38) * 100)}%` : '0%' }}
             />
           </div>
 

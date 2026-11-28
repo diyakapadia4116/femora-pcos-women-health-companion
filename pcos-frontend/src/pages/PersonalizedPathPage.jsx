@@ -319,16 +319,16 @@ export default function PersonalizedPathPage({ onShowToast }) {
               <p className="text-xs text-slate-500 leading-relaxed">
                 Common culinary fiber and seed additions organized by phase window:
               </p>
-              <div className={`p-4 rounded-2xl space-y-2 ${!cycleDay || cycleDay <= 14 ? 'bg-teal-50/70 border border-teal-200/80' : 'bg-slate-50 border border-slate-200'}`}>
+              <div className={`p-4 rounded-2xl space-y-2 ${cycleDay > 0 && cycleDay <= 14 ? 'bg-teal-50/70 border border-teal-200/80' : 'bg-slate-50 border border-slate-200'}`}>
                 <span className="text-[11px] font-bold text-teal-800 uppercase">
-                  Days 1 to 14 {cycleDay && cycleDay <= 14 ? '(Current window)' : ''}
+                  Days 1 to 14 {cycleDay > 0 && cycleDay <= 14 ? '(Current window)' : ''}
                 </span>
                 <h4 className="text-xs font-bold text-slate-900">Flaxseeds &amp; Pumpkin Seeds</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">1 tablespoon added to breakfast or salads provides dietary lignans, fiber, and zinc.</p>
               </div>
-              <div className={`p-4 rounded-2xl space-y-2 ${cycleDay && cycleDay > 14 ? 'bg-rose-50/70 border border-rose-200/80' : 'bg-slate-50 border border-slate-200'}`}>
+              <div className={`p-4 rounded-2xl space-y-2 ${cycleDay > 14 ? 'bg-rose-50/70 border border-rose-200/80' : 'bg-slate-50 border border-slate-200'}`}>
                 <span className="text-[11px] font-bold text-slate-600 uppercase">
-                  Days 15 onwards {cycleDay && cycleDay > 14 ? '(Current window)' : ''}
+                  Days 15 onwards {cycleDay > 14 ? '(Current window)' : ''}
                 </span>
                 <h4 className="text-xs font-bold text-slate-800">Sesame &amp; Sunflower Seeds</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">Provides vitamin E, magnesium, and healthy fats as part of regular meals.</p>
