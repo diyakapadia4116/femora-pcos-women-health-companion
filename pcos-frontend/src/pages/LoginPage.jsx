@@ -48,11 +48,11 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] flex items-center justify-center p-4 sm:p-6 lg:p-12">
+    <div className="min-h-[calc(100dvh-var(--nav-h)-var(--safe-top))] [@media(max-height:560px)]:items-start bg-[#F8FAFC] flex items-center justify-center p-4 sm:p-6 lg:p-12">
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
-        {/* Left Informational Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-          <div className="relative z-10 space-y-5">
+        {/* Left Informational Panel (compact header on <lg so form stays above the fold) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-5 sm:p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+          <div className="relative z-10 space-y-3 lg:space-y-5">
             <div className="flex items-center gap-3">
               <Logo size="lg" className="shadow-sm border border-white/20" />
               <div>
@@ -61,17 +61,17 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
               </div>
             </div>
 
-            <div className="pt-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+            <div className="pt-1 lg:pt-2">
+              <h2 className="text-xl sm:text-3xl font-extrabold leading-tight">
                 Welcome Back
               </h2>
-              <p className="text-teal-100 text-sm mt-2 leading-relaxed">
+              <p className="hidden lg:block text-teal-100 text-sm mt-2 leading-relaxed">
                 Sign in to access your cycle calendar, symptom history, lifestyle metrics, and doctor consultation summaries.
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 pt-6 mt-6 border-t border-teal-700/60 text-xs text-teal-100 space-y-1">
+          <div className="hidden lg:block relative z-10 pt-6 mt-6 border-t border-teal-700/60 text-xs text-teal-100 space-y-1">
             <div className="font-bold text-white">Demo Credentials</div>
             <div>Email: <code className="bg-white/10 px-1.5 py-0.5 rounded">sarah@example.com</code></div>
             <div>Password: <code className="bg-white/10 px-1.5 py-0.5 rounded">Password123!</code></div>
@@ -79,8 +79,8 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
         </div>
 
         {/* Right Form Panel */}
-        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
-          <div className="max-w-md w-full mx-auto space-y-6">
+        <div className="lg:col-span-7 p-5 sm:p-10 lg:p-12 flex flex-col justify-center min-w-0">
+          <div className="max-w-md w-full mx-auto space-y-5 sm:space-y-6">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
                 Log In to Your Account
@@ -89,13 +89,6 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                 Enter your credentials to continue to your dashboard
               </p>
             </div>
-
-            {errorMsg && (
-              <div id="login-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
@@ -171,6 +164,13 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                 </span>
               </label>
 
+              {errorMsg && (
+                <div id="login-error" role="alert" aria-live="assertive" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               {/* Submit Button */}
               <button
                 type="submit"
@@ -188,7 +188,7 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
             </form>
 
             {onDemoLogin && (
-              <div className="pt-1">
+              <div className="pt-1 space-y-2.5">
                 <button
                   type="button"
                   onClick={handleDemo}
@@ -203,6 +203,14 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                   )}
                   <span>One-Click Demo Login (Sarah Jenkins)</span>
                 </button>
+
+                <div className="lg:hidden p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800">Demo Credentials:</span>
+                  <span>
+                    <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200">sarah@example.com</code>{' '}
+                    / <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200">Password123!</code>
+                  </span>
+                </div>
               </div>
             )}
 

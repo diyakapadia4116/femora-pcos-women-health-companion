@@ -26,20 +26,20 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-app bg-[#F8FAFC]">
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-12 sm:py-16 lg:py-24 hero-gradient border-b border-slate-100">
+      <section className="relative overflow-hidden py-12 sm:py-16 lg:py-20 hero-gradient border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Hero Content */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-6 min-w-0">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 border border-teal-100 text-teal-800 text-xs font-bold uppercase tracking-wider">
                 <Activity className="w-3.5 h-3.5 text-teal-600" aria-hidden="true" />
                 <span>PCOS Cycle &amp; Health Companion</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
-                Structured Tracking for <br />
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12] text-balance">
+                Structured Tracking for{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-700 via-teal-600 to-rose-400">
                   PCOS &amp; Cycle Health
                 </span>
@@ -126,12 +126,12 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
                 </div>
 
                 {/* Product capability cards */}
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-teal-50/70 rounded-xl border border-teal-100">
+                <div className="mt-4 grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+                  <div className="p-3 bg-teal-50/70 rounded-xl border border-teal-100 min-w-0">
                     <div className="text-xs text-teal-800 font-bold">Adaptive Estimates</div>
                     <div className="text-[11px] text-slate-600 mt-0.5">Calculated from your logged cycle intervals</div>
                   </div>
-                  <div className="p-3 bg-roseTint-50 rounded-xl border border-rose-100">
+                  <div className="p-3 bg-roseTint-50 rounded-xl border border-rose-100 min-w-0">
                     <div className="text-xs text-rose-800 font-bold">Rotterdam Context</div>
                     <div className="text-[11px] text-slate-600 mt-0.5">Structured self-check for doctor discussions</div>
                   </div>
@@ -143,7 +143,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
       </section>
 
       {/* Core Capabilities Section */}
-      <section className="py-16 sm:py-20 bg-white">
+      <section className="py-12 sm:py-16 lg:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
             <p className="text-xs font-bold text-teal-700 uppercase tracking-wider">Why femora?</p>
@@ -190,10 +190,10 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
       </section>
 
       {/* Feature Deep Dive 1: Cycle Tracking */}
-      <section className="py-16 sm:py-20 bg-[#F8FAFC] border-t border-slate-100">
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#F8FAFC] border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-5">
+            <div className="lg:col-span-6 space-y-5 min-w-0">
               <span className="text-xs font-bold text-teal-700 uppercase tracking-wider px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
                 Core Module
               </span>
@@ -218,16 +218,16 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex justify-center">
-              <div className="w-full max-w-md p-5 sm:p-6 bg-white rounded-3xl shadow-xl border border-slate-200 space-y-4">
-                <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+            <div className="lg:col-span-6 flex justify-center min-w-0" aria-hidden="true">
+              <div className="w-full max-w-md p-4 sm:p-6 bg-white rounded-3xl shadow-xl border border-slate-200 space-y-4">
+                <div className="flex justify-between items-center pb-3 border-b border-slate-100 gap-2">
                   <div className="font-bold text-slate-800">Sample Cycle Calendar</div>
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700">Follicular Phase</span>
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 shrink-0">Follicular Phase</span>
                 </div>
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-xs font-medium text-slate-400">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-medium text-slate-400">
                   {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={i}>{d}</div>)}
                 </div>
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-xs">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs">
                   {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
                     const isPeriod = day >= 1 && day <= 5;
                     const isFertile = day >= 12 && day <= 16;
@@ -235,7 +235,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
                     return (
                       <div
                         key={day}
-                        className={`h-9 flex items-center justify-center rounded-xl font-medium ${
+                        className={`aspect-square max-h-10 flex items-center justify-center rounded-xl font-medium ${
                           isToday
                             ? 'bg-teal-700 text-white font-bold ring-2 ring-teal-200'
                             : isPeriod
@@ -261,10 +261,10 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
       </section>
 
       {/* Feature Deep Dive 2: Symptom Tracking */}
-      <section className="py-16 sm:py-20 bg-white">
+      <section className="py-12 sm:py-16 lg:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 order-2 lg:order-1 flex justify-center">
+            <div className="lg:col-span-6 order-2 lg:order-1 flex justify-center min-w-0">
               <div className="w-full max-w-md p-5 sm:p-6 bg-slate-50 rounded-3xl border border-slate-200 shadow-md space-y-4">
                 <div className="text-sm font-bold text-slate-700 uppercase tracking-wide">Symptom Severity Preview</div>
                 <div className="space-y-3">
@@ -288,7 +288,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
               </div>
             </div>
 
-            <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
+            <div className="lg:col-span-6 order-1 lg:order-2 space-y-5 min-w-0">
               <span className="text-xs font-bold text-teal-700 uppercase tracking-wider px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
                 Core Module
               </span>
@@ -317,7 +317,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
       </section>
 
       {/* Bottom CTA Banner */}
-      <section className="py-16 sm:py-20 bg-teal-50/60 border-t border-slate-100">
+      <section className="py-12 sm:py-16 lg:py-20 bg-teal-50/60 border-t border-slate-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
           <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900">
             Start tracking with structured clarity

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Mail, MapPin, Send, MessageSquare, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
+import Footer from '../components/Footer';
 
-export default function ContactPage({ onShowToast }) {
+export default function ContactPage({ setCurrentRoute, onShowToast }) {
   const [form, setForm] = useState({ name: '', email: '', subject: 'Clinical Inquiry', message: '' });
   const [isSending, setIsSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -35,8 +36,8 @@ export default function ContactPage({ onShowToast }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-10 sm:py-16">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
+    <div className="min-h-app bg-[#F8FAFC] flex flex-col justify-between">
+      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-10">
         <div className="text-center space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-teal-700 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
             Get In Touch
@@ -51,7 +52,7 @@ export default function ContactPage({ onShowToast }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Contact Info */}
-          <div className="lg:col-span-5 bg-teal-800 text-white p-6 sm:p-8 rounded-3xl shadow-lg flex flex-col justify-between space-y-8">
+          <div className="lg:col-span-5 min-w-0 bg-teal-800 text-white p-6 sm:p-8 rounded-3xl shadow-lg flex flex-col justify-between space-y-8">
             <div className="space-y-6">
               <h2 className="text-xl font-bold">Contact Information</h2>
               <p className="text-xs text-teal-100 leading-relaxed">
@@ -86,22 +87,8 @@ export default function ContactPage({ onShowToast }) {
           </div>
 
           {/* Right Message Form */}
-          <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
+          <div className="lg:col-span-7 min-w-0 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
             <form onSubmit={handleSubmit} className="space-y-4">
-              {errorMsg && (
-                <div id="contact-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              {sentMsg && (
-                <div role="status" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{sentMsg}</span>
-                </div>
-              )}
-
               <div>
                 <label htmlFor="contact-name" className="femora-label">
                   Your Name
@@ -174,6 +161,20 @@ export default function ContactPage({ onShowToast }) {
                 />
               </div>
 
+              {errorMsg && (
+                <div id="contact-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              {sentMsg && (
+                <div role="status" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{sentMsg}</span>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={isSending}
@@ -191,6 +192,7 @@ export default function ContactPage({ onShowToast }) {
           </div>
         </div>
       </div>
+      <Footer setCurrentRoute={setCurrentRoute} />
     </div>
   );
 }

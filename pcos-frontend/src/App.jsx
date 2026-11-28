@@ -227,7 +227,7 @@ export default function App() {
               <AboutPage setCurrentRoute={navigateTo} />
             )}
             {currentRoute === 'contact' && (
-              <ContactPage onShowToast={showToast} />
+              <ContactPage setCurrentRoute={navigateTo} onShowToast={showToast} />
             )}
           </main>
         </>

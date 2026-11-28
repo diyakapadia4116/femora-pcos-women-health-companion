@@ -56,11 +56,11 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] flex items-center justify-center p-4 sm:p-6 lg:p-12">
+    <div className="min-h-[calc(100dvh-var(--nav-h)-var(--safe-top))] [@media(max-height:560px)]:items-start bg-[#F8FAFC] flex items-center justify-center p-4 sm:p-6 lg:p-12">
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
-        {/* Left Informational Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-          <div className="relative z-10 space-y-6">
+        {/* Left Informational Panel (compact header on <lg so form stays visible) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-5 sm:p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+          <div className="relative z-10 space-y-3 lg:space-y-6">
             <div className="flex items-center gap-3">
               <Logo size="lg" className="shadow-sm border border-white/20" />
               <div>
@@ -69,17 +69,17 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
               </div>
             </div>
 
-            <div className="pt-2">
-              <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+            <div className="pt-1 lg:pt-2">
+              <h2 className="text-xl sm:text-3xl font-extrabold leading-tight">
                 Create Your Health Profile
               </h2>
-              <p className="text-teal-100 text-sm mt-3 leading-relaxed">
+              <p className="hidden lg:block text-teal-100 text-sm mt-3 leading-relaxed">
                 Set your baseline metrics to begin tracking cycles, daily symptoms, lifestyle habits, and doctor consultation summaries.
               </p>
             </div>
 
             {/* Capabilities */}
-            <div className="space-y-4 pt-2">
+            <div className="hidden lg:block space-y-4 pt-2">
               <div className="flex items-start gap-3">
                 <div className="w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-300 shrink-0 mt-0.5">
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -112,13 +112,13 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
             </div>
           </div>
 
-          <div className="relative z-10 text-[11px] text-teal-200/90 mt-6 pt-4 border-t border-teal-700/60">
+          <div className="hidden lg:block relative z-10 text-[11px] text-teal-200/90 mt-6 pt-4 border-t border-teal-700/60">
             Your records are scoped to your signed-in account and isolated from other users.
           </div>
         </div>
 
         {/* Right Registration Form */}
-        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+        <div className="lg:col-span-7 p-5 sm:p-10 lg:p-12 flex flex-col justify-center min-w-0">
           <div className="max-w-md w-full mx-auto space-y-5">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
@@ -128,13 +128,6 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                 Enter your details to personalize your tracking baseline
               </p>
             </div>
-
-            {errorMsg && (
-              <div id="signup-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Full Name */}
@@ -315,6 +308,13 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                   I understand Femora is a personal health tracking companion for informational use and does not provide medical diagnosis.
                 </span>
               </label>
+
+              {errorMsg && (
+                <div id="signup-error" role="alert" aria-live="assertive" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
               {/* Submit CTA */}
               <button

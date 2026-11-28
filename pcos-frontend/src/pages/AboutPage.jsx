@@ -4,15 +4,15 @@ import Footer from '../components/Footer';
 
 export default function AboutPage({ setCurrentRoute }) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-app bg-[#F8FAFC]">
       {/* Hero */}
-      <section className="py-12 sm:py-20 bg-white border-b border-slate-100">
+      <section className="py-12 sm:py-16 lg:py-20 bg-white border-b border-slate-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
           <span className="text-xs font-bold uppercase tracking-wider text-teal-700 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
             About Femora
           </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            PCOS Tracking Built Around <br className="hidden sm:inline" />
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight text-balance">
+            PCOS Tracking Built Around{' '}
             <span className="text-teal-700">Data Clarity and Empathy</span>
           </h1>
           <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
@@ -24,7 +24,7 @@ export default function AboutPage({ setCurrentRoute }) {
       {/* 3 Core Pillars */}
       <section className="py-12 sm:py-16 max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-          <div className="p-6 sm:p-8 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+          <div className="p-6 sm:p-8 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center">
               <TrendingUp className="w-6 h-6" aria-hidden="true" />
             </div>
