@@ -109,7 +109,7 @@ class Token(BaseModel):
 class CycleLogCreate(BaseModel):
     start_date: date
     end_date: Optional[date] = None
-    cycle_length: Optional[int] = Field(default=28, ge=15, le=180)
+    cycle_length: Optional[int] = Field(default=21, ge=7, le=180)
     period_duration: Optional[int] = Field(default=5, ge=1, le=30)
     flow_intensity: Optional[str] = Field(default="Medium", max_length=20)
     cervical_mucus: Optional[str] = Field(default="Dry / None", max_length=50)

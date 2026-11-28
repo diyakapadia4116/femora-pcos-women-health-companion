@@ -38,14 +38,14 @@ def seed_database():
 
         today = datetime.date.today()
 
-        # Seed Cycle Logs (Past 6 months)
+        # Seed Cycle Logs (Past 6 months — interval stored as gap in days after period ends)
         cycle_intervals = [
-            (today - datetime.timedelta(days=9), today - datetime.timedelta(days=4), 31, 5, "Medium"),
-            (today - datetime.timedelta(days=40), today - datetime.timedelta(days=35), 33, 5, "Heavy"),
-            (today - datetime.timedelta(days=73), today - datetime.timedelta(days=69), 29, 4, "Medium"),
-            (today - datetime.timedelta(days=102), today - datetime.timedelta(days=97), 35, 5, "Light"),
-            (today - datetime.timedelta(days=137), today - datetime.timedelta(days=132), 30, 5, "Medium"),
-            (today - datetime.timedelta(days=167), today - datetime.timedelta(days=162), 32, 5, "Medium"),
+            (today - datetime.timedelta(days=9), today - datetime.timedelta(days=5), 26, 5, "Medium"),
+            (today - datetime.timedelta(days=40), today - datetime.timedelta(days=36), 28, 5, "Heavy"),
+            (today - datetime.timedelta(days=73), today - datetime.timedelta(days=70), 25, 4, "Medium"),
+            (today - datetime.timedelta(days=102), today - datetime.timedelta(days=98), 30, 5, "Light"),
+            (today - datetime.timedelta(days=137), today - datetime.timedelta(days=133), 25, 5, "Medium"),
+            (today - datetime.timedelta(days=167), today - datetime.timedelta(days=163), 27, 5, "Medium"),
         ]
 
         for start, end, length, duration, flow in cycle_intervals:

@@ -18,8 +18,9 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
             "current_cycle_day": 0,
             "current_phase": "Awaiting First Period Date",
             "phase_description": "Log your period start date to calculate your active hormonal cycle day and personalized predictions.",
-            "avg_cycle_length": 28,
-            "active_cycle_length": 28,
+            "avg_cycle_length": 21,
+            "active_cycle_length": 21,
+            "total_cycle_length": 26,
             "avg_period_duration": 5,
             "active_period_duration": 5,
             "cycle_variance": 0.0,
@@ -44,38 +45,48 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
     )
     reference_log = started_logs[0] if started_logs else sorted_logs[0]
 
-    lengths = [c.cycle_length for c in cycle_logs if c.cycle_length and c.cycle_length > 0]
+    # Note: c.cycle_length stores the gap in days AFTER the period bleeding ends
+    # (counting starts from the next day after last bleeding day).
+    gap_lengths = [c.cycle_length for c in cycle_logs if c.cycle_length and c.cycle_length > 0]
     durations = [c.period_duration for c in cycle_logs if c.period_duration and c.period_duration > 0]
 
-    avg_length = int(np.round(np.mean(lengths))) if lengths else (reference_log.cycle_length if reference_log.cycle_length and reference_log.cycle_length > 0 else 28)
+    avg_gap_length = int(np.round(np.mean(gap_lengths))) if gap_lengths else (reference_log.cycle_length if reference_log.cycle_length and reference_log.cycle_length > 0 else 21)
     avg_period_duration = int(np.round(np.mean(durations))) if durations else (reference_log.period_duration if reference_log.period_duration and reference_log.period_duration > 0 else 5)
-    active_cycle_length = (
+    active_gap_length = (
         reference_log.cycle_length
         if reference_log.cycle_length and reference_log.cycle_length > 0
-        else avg_length
+        else avg_gap_length
     )
     active_period_duration = (
         reference_log.period_duration
         if reference_log.period_duration and reference_log.period_duration > 0
         else avg_period_duration
     )
-    cycle_variance = float(np.round(np.std(lengths), 1)) if len(lengths) > 1 else 0.0
-    regularity_score = max(30, min(98, int(100 - (cycle_variance * 7.5)))) if len(lengths) > 1 else 95
+    total_cycle_length = active_period_duration + active_gap_length
+    total_spans = [
+        (c.period_duration if c.period_duration and c.period_duration > 0 else 5)
+        + (c.cycle_length if c.cycle_length and c.cycle_length > 0 else 21)
+        for c in cycle_logs
+    ]
+    cycle_variance = float(np.round(np.std(total_spans), 1)) if len(total_spans) > 1 else 0.0
+    regularity_score = max(30, min(98, int(100 - (cycle_variance * 7.5)))) if len(total_spans) > 1 else 95
 
     if started_logs:
         last_start = started_logs[0].start_date
         has_started_cycle = True
         days_since_start = (today - last_start).days
         current_cycle_day = days_since_start + 1
+        # Counting gap from the next day after last bleeding day:
+        # next_start = last_start + period_duration (next clean day) + gap_length
         next_cycle_start = (
             upcoming_logs[0].start_date
             if upcoming_logs
-            else (last_start + datetime.timedelta(days=active_cycle_length))
+            else (last_start + datetime.timedelta(days=total_cycle_length))
         )
 
-        # Determine Hormonal Phase using the active cycle's logged duration and length
-        ovulation_window_start = max(active_period_duration + 1, active_cycle_length - 16)
-        ovulation_window_end = max(ovulation_window_start + 1, active_cycle_length - 12)
+        # Determine Hormonal Phase using full cycle span (period + gap)
+        ovulation_window_start = max(active_period_duration + 1, total_cycle_length - 16)
+        ovulation_window_end = max(ovulation_window_start + 1, total_cycle_length - 12)
 
         if current_cycle_day <= active_period_duration:
             phase = "Menstrual Phase"
@@ -117,6 +128,10 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
             "end_date": c.end_date.isoformat() if c.end_date else None,
             "cycle_length": c.cycle_length,
             "period_duration": c.period_duration,
+            "total_cycle_length": (
+                (c.period_duration if c.period_duration and c.period_duration > 0 else 5)
+                + (c.cycle_length if c.cycle_length and c.cycle_length > 0 else 21)
+            ),
             "flow_intensity": c.flow_intensity,
             "cervical_mucus": c.cervical_mucus,
             "notes": c.notes,
@@ -130,8 +145,9 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
         "current_cycle_day": current_cycle_day,
         "current_phase": phase,
         "phase_description": phase_desc,
-        "avg_cycle_length": avg_length,
-        "active_cycle_length": active_cycle_length,
+        "avg_cycle_length": avg_gap_length,
+        "active_cycle_length": active_gap_length,
+        "total_cycle_length": total_cycle_length,
         "avg_period_duration": avg_period_duration,
         "active_period_duration": active_period_duration,
         "cycle_variance": cycle_variance,
@@ -158,7 +174,7 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
                 "description": (
                     "Upcoming period start date you recorded."
                     if (not has_started_cycle or upcoming_logs)
-                    else "Estimated period arrival date computed from your latest logged cycle length."
+                    else "Estimated period arrival counting your logged gap after bleeding ends."
                 ),
             }
         ],
