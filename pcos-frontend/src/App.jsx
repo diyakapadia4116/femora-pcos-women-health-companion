@@ -1,124 +1,191 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import AppHeader from './components/AppHeader';
+import MobileBottomNav from './components/MobileBottomNav';
+import MobileDrawer from './components/MobileDrawer';
 import QuickLogModal from './components/QuickLogModal';
 import Toast from './components/Toast';
 
-// Pages
+// Immediate Pages
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import DashboardPage from './pages/DashboardPage';
-import CycleTrackerPage from './pages/CycleTrackerPage';
-import SymptomTrackerPage from './pages/SymptomTrackerPage';
-import LifestyleTrackerPage from './pages/LifestyleTrackerPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import RiskAssessmentPage from './pages/RiskAssessmentPage';
-import PersonalizedPathPage from './pages/PersonalizedPathPage';
-import ReportsPage from './pages/ReportsPage';
-import ProfilePage from './pages/ProfilePage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 
-import { api } from './services/api';
+// Code-split authenticated modules for faster initial load
+const CycleTrackerPage = lazy(() => import('./pages/CycleTrackerPage'));
+const SymptomTrackerPage = lazy(() => import('./pages/SymptomTrackerPage'));
+const LifestyleTrackerPage = lazy(() => import('./pages/LifestyleTrackerPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const RiskAssessmentPage = lazy(() => import('./pages/RiskAssessmentPage'));
+const PersonalizedPathPage = lazy(() => import('./pages/PersonalizedPathPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+
+import { api, setAuthExpiredHandler } from './services/api';
+
+const PUBLIC_ROUTES = ['landing', 'login', 'signup', 'about', 'contact'];
+const VALID_ROUTES = [
+  'landing', 'login', 'signup', 'about', 'contact',
+  'dashboard', 'cycle', 'symptoms', 'lifestyle',
+  'analytics', 'risk', 'personalized', 'reports', 'profile'
+];
 
 export default function App() {
   const [currentRoute, setCurrentRoute] = useState('landing');
-  const [user, setUser] = useState(null);
-  const [toastMessage, setToastMessage] = useState('');
+  const [user, setUser] = useState(() => api.getUser());
+  const [toast, setToast] = useState({ message: '', type: 'success' });
   const [isQuickLogOpen, setIsQuickLogOpen] = useState(false);
-  // Increment this to force DashboardPage to remount and re-fetch fresh data
-  const [dashboardKey, setDashboardKey] = useState(0);
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [dataVersion, setDataVersion] = useState(0);
+
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type });
+  }, []);
 
   useEffect(() => {
-    // Check if user session exists in localStorage
-    const savedUser = localStorage.getItem('pcos_user');
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (e) {
-        console.error(e);
-      }
+    if (!toast.message) return;
+    const timer = setTimeout(() => {
+      setToast({ message: '', type: 'success' });
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Register global 401 handler for expired/invalid JWTs
+  useEffect(() => {
+    setAuthExpiredHandler((message) => {
+      setUser(null);
+      setIsQuickLogOpen(false);
+      setIsMobileDrawerOpen(false);
+      setCurrentRoute('login');
+      showToast(message || 'Your session has expired. Please log in again.', 'error');
+    });
+    return () => setAuthExpiredHandler(null);
+  }, [showToast]);
+
+  // Verify persisted token with backend on startup if a user session exists
+  useEffect(() => {
+    const token = localStorage.getItem('pcos_token');
+    if (token && user) {
+      api.verifySession().then((verifiedUser) => {
+        if (verifiedUser) {
+          setUser(verifiedUser);
+        }
+      });
+    } else if (!token && user) {
+      api.logout();
+      setUser(null);
     }
   }, []);
+
+  // Scroll to top when route changes & fallback invalid routes cleanly
+  useEffect(() => {
+    if (!VALID_ROUTES.includes(currentRoute)) {
+      setCurrentRoute(user ? 'dashboard' : 'landing');
+      return;
+    }
+    if (!user && !PUBLIC_ROUTES.includes(currentRoute)) {
+      setCurrentRoute('login');
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [currentRoute, user]);
 
   const handleLoginSuccess = (userData, token) => {
     setUser(userData);
     localStorage.setItem('pcos_user', JSON.stringify(userData));
     if (token) localStorage.setItem('pcos_token', token);
+    setDataVersion((v) => v + 1);
     setCurrentRoute('dashboard');
   };
 
+  const handleDemoLogin = async () => {
+    try {
+      const data = await api.demoLogin();
+      handleLoginSuccess(data.user, data.access_token);
+      showToast(`Signed in to demo profile (${data.user.full_name}).`);
+    } catch (err) {
+      showToast(err.message || 'Could not start demo session.', 'error');
+    }
+  };
+
   const handleLogout = () => {
-    api.logout(); // clears token + drafts
+    api.logout();
     setUser(null);
+    setIsMobileDrawerOpen(false);
+    setIsQuickLogOpen(false);
     showToast('Logged out safely.');
     setCurrentRoute('landing');
   };
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage('');
-    }, 4000);
-  };
-
-  // Determine whether to display the authenticated sidebar layout
-  const isAppView = user && ![ 'landing', 'login', 'signup', 'about', 'contact' ].includes(currentRoute);
-
-  // When navigating TO dashboard, bump the key so it fully re-mounts and re-fetches
   const navigateTo = (route) => {
-    if (route === 'dashboard') setDashboardKey(k => k + 1);
+    if (!VALID_ROUTES.includes(route)) {
+      setCurrentRoute(user ? 'dashboard' : 'landing');
+      return;
+    }
+    if (route === 'dashboard') {
+      setDataVersion((v) => v + 1);
+    }
+    setIsMobileDrawerOpen(false);
     setCurrentRoute(route);
   };
 
+  const isAppView = Boolean(user) && !PUBLIC_ROUTES.includes(currentRoute);
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900">
-      
-      {/* Toast Alert Component */}
-      <Toast message={toastMessage} onClose={() => setToastMessage('')} />
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900 overflow-x-hidden">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-teal-700 focus:text-white focus:text-xs focus:font-bold"
+      >
+        Skip to main content
+      </a>
+
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
 
       <QuickLogModal
         isOpen={isQuickLogOpen}
         onClose={() => setIsQuickLogOpen(false)}
-        onLogSaved={() => {
-          if (currentRoute === 'dashboard') {
-            setDashboardKey(k => k + 1);
-          }
-        }}
+        onLogSaved={() => setDataVersion((v) => v + 1)}
         onShowToast={showToast}
       />
 
       {!isAppView ? (
-        // Public / Marketing / Auth Layout
         <>
           <Navbar
             currentRoute={currentRoute}
-            setCurrentRoute={setCurrentRoute}
+            setCurrentRoute={navigateTo}
             user={user}
             onLogout={handleLogout}
           />
-          <main className="flex-grow">
+          <main id="main-content" className="flex-grow">
             {currentRoute === 'landing' && (
-              <LandingPage setCurrentRoute={setCurrentRoute} />
+              <LandingPage setCurrentRoute={navigateTo} onDemoLogin={handleDemoLogin} user={user} />
             )}
             {currentRoute === 'login' && (
               <LoginPage
-                setCurrentRoute={setCurrentRoute}
+                setCurrentRoute={navigateTo}
                 onLoginSuccess={handleLoginSuccess}
+                onDemoLogin={handleDemoLogin}
                 onShowToast={showToast}
               />
             )}
             {currentRoute === 'signup' && (
               <SignupPage
-                setCurrentRoute={setCurrentRoute}
+                setCurrentRoute={navigateTo}
                 onLoginSuccess={handleLoginSuccess}
                 onShowToast={showToast}
               />
             )}
             {currentRoute === 'about' && (
-              <AboutPage setCurrentRoute={setCurrentRoute} />
+              <AboutPage setCurrentRoute={navigateTo} />
             )}
             {currentRoute === 'contact' && (
               <ContactPage onShowToast={showToast} />
@@ -126,9 +193,8 @@ export default function App() {
           </main>
         </>
       ) : (
-        // Authenticated Dashboard & Module Layout (matching Prototype Pages 4-12)
-        <div className="flex h-screen overflow-hidden">
-          {/* Left Sidebar */}
+        <div className="flex min-h-screen lg:h-screen lg:overflow-hidden">
+          {/* Desktop Sidebar */}
           <Sidebar
             currentRoute={currentRoute}
             setCurrentRoute={navigateTo}
@@ -136,77 +202,113 @@ export default function App() {
             user={user}
           />
 
-          {/* Right Main Panel with Top Header */}
-          <div className="flex-1 flex flex-col overflow-y-auto">
+          {/* Mobile & Tablet Drawer */}
+          <MobileDrawer
+            isOpen={isMobileDrawerOpen}
+            onClose={() => setIsMobileDrawerOpen(false)}
+            currentRoute={currentRoute}
+            setCurrentRoute={navigateTo}
+            onLogout={handleLogout}
+            onOpenQuickLog={() => setIsQuickLogOpen(true)}
+            user={user}
+          />
+
+          {/* Right Main Panel */}
+          <div className="flex-1 min-w-0 flex flex-col lg:overflow-y-auto overflow-x-hidden">
             <AppHeader
               user={user}
+              currentRoute={currentRoute}
+              setCurrentRoute={navigateTo}
               onOpenQuickLog={() => setIsQuickLogOpen(true)}
+              onOpenMobileMenu={() => setIsMobileDrawerOpen(true)}
             />
 
-            <main className="flex-1 pb-16">
-              {currentRoute === 'dashboard' && (
-                <DashboardPage
-                  key={dashboardKey}
-                  user={user}
-                  onOpenQuickLog={() => setIsQuickLogOpen(true)}
-                  setCurrentRoute={navigateTo}
-                  onShowToast={showToast}
-                />
-              )}
-              {currentRoute === 'cycle' && (
-                <CycleTrackerPage
-                  onOpenQuickLog={() => setIsQuickLogOpen(true)}
-                  onShowToast={showToast}
-                />
-              )}
-              {currentRoute === 'symptoms' && (
-                <SymptomTrackerPage
-                  onShowToast={showToast}
-                  setCurrentRoute={navigateTo}
-                />
-              )}
-              {currentRoute === 'lifestyle' && (
-                <LifestyleTrackerPage
-                  onShowToast={showToast}
-                />
-              )}
-              {currentRoute === 'analytics' && (
-                <AnalyticsPage
-                  onShowToast={showToast}
-                />
-              )}
-              {currentRoute === 'risk' && (
-                <RiskAssessmentPage
-                  onShowToast={showToast}
-                  setCurrentRoute={setCurrentRoute}
-                />
-              )}
-              {currentRoute === 'personalized' && (
-                <PersonalizedPathPage
-                  user={user}
-                  onShowToast={showToast}
-                />
-              )}
-              {currentRoute === 'reports' && (
-                <ReportsPage
-                  user={user}
-                  onShowToast={showToast}
-                />
-              )}
-              {currentRoute === 'profile' && (
-                <ProfilePage
-                  user={user}
-                  onUpdateUser={(updated) => {
-                    const newUser = { ...user, ...updated };
-                    setUser(newUser);
-                    localStorage.setItem('pcos_user', JSON.stringify(newUser));
-                  }}
-                  onLogout={handleLogout}
-                  onShowToast={showToast}
-                />
-              )}
+            <main id="main-content" className="flex-1 pb-24 md:pb-12">
+              <Suspense
+                fallback={
+                  <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
+                    <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
+                    <div className="h-72 bg-white rounded-3xl border border-slate-200/80" />
+                  </div>
+                }
+              >
+                {currentRoute === 'dashboard' && (
+                  <DashboardPage
+                    key={`dash-${dataVersion}`}
+                    user={user}
+                    onOpenQuickLog={() => setIsQuickLogOpen(true)}
+                    setCurrentRoute={navigateTo}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'cycle' && (
+                  <CycleTrackerPage
+                    key={`cycle-${dataVersion}`}
+                    onOpenQuickLog={() => setIsQuickLogOpen(true)}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'symptoms' && (
+                  <SymptomTrackerPage
+                    key={`sym-${dataVersion}`}
+                    onShowToast={showToast}
+                    setCurrentRoute={navigateTo}
+                  />
+                )}
+                {currentRoute === 'lifestyle' && (
+                  <LifestyleTrackerPage
+                    key={`life-${dataVersion}`}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'analytics' && (
+                  <AnalyticsPage
+                    key={`analytics-${dataVersion}`}
+                    setCurrentRoute={navigateTo}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'risk' && (
+                  <RiskAssessmentPage
+                    setCurrentRoute={navigateTo}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'personalized' && (
+                  <PersonalizedPathPage
+                    user={user}
+                    setCurrentRoute={navigateTo}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'reports' && (
+                  <ReportsPage
+                    user={user}
+                    onShowToast={showToast}
+                  />
+                )}
+                {currentRoute === 'profile' && (
+                  <ProfilePage
+                    user={user}
+                    onUpdateUser={(updated) => {
+                      const newUser = { ...user, ...updated };
+                      setUser(newUser);
+                      localStorage.setItem('pcos_user', JSON.stringify(newUser));
+                    }}
+                    onLogout={handleLogout}
+                    onShowToast={showToast}
+                  />
+                )}
+              </Suspense>
             </main>
           </div>
+
+          {/* Mobile Fixed Bottom Navigation */}
+          <MobileBottomNav
+            currentRoute={currentRoute}
+            setCurrentRoute={navigateTo}
+            onOpenDrawer={() => setIsMobileDrawerOpen(true)}
+          />
         </div>
       )}
     </div>

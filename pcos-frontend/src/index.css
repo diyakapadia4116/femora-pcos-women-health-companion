@@ -3,9 +3,37 @@
 @tailwind utilities;
 
 @layer base {
-  body {
+  html, body {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     color: #1E293B;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid #00786F;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .femora-card {
+    @apply bg-white rounded-3xl border border-slate-200/80 shadow-xs;
+  }
+
+  .femora-btn-primary {
+    @apply px-5 py-3 min-h-[44px] rounded-full bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md active:scale-98 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .femora-btn-secondary {
+    @apply px-5 py-3 min-h-[44px] rounded-full bg-white text-slate-700 font-semibold text-sm border border-slate-200 hover:bg-slate-50 transition-all inline-flex items-center justify-center gap-2;
+  }
+
+  .femora-input {
+    @apply w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all;
+  }
+
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
   }
 }
 
@@ -28,7 +56,7 @@
   background: #00786F;
 }
 
-/* Prototype Custom Gradient & Wave background */
+/* Prototype Custom Gradient background */
 .hero-gradient {
   background: radial-gradient(circle at 80% 20%, rgba(252, 231, 243, 0.6) 0%, rgba(240, 253, 250, 0.4) 50%, rgba(248, 250, 252, 1) 100%);
 }
@@ -40,12 +68,22 @@
 }
 
 .card-hover {
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card-hover:hover {
   transform: translateY(-2px);
   box-shadow: 0 12px 28px -6px rgba(0, 120, 111, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideUp,
+  .card-hover {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 /* Input range slider custom styling */
@@ -64,5 +102,8 @@ input[type=range] {
   }
   .print-only {
     display: block !important;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
   }
 }

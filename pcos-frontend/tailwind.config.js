@@ -15,7 +15,7 @@ export default {
           400: '#2dd4bf',
           500: '#14b8a6',
           600: '#0d9488',
-          700: '#00786f', // SGP Prototype Deep Teal
+          700: '#00786f',
           800: '#065f5b',
           900: '#044e4a',
           950: '#022c2a',
@@ -30,7 +30,7 @@ export default {
           600: '#e11d48',
         },
         roseTint: {
-          50: '#fdf2f8', // Soft pink background
+          50: '#fdf2f8',
           100: '#fce7f3',
           200: '#fbcfe8',
           300: '#f472b6',
@@ -45,11 +45,29 @@ export default {
         '3xl': '1.5rem',
         '4xl': '2rem',
       },
+      scale: {
+        '98': '0.98',
+      },
       boxShadow: {
+        'xs': '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
         'soft': '0 4px 20px -2px rgba(0, 120, 111, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
         'card': '0 10px 30px -5px rgba(0, 120, 111, 0.06), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
         'glow': '0 0 25px rgba(0, 120, 111, 0.18)',
-      }
+      },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        slideUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 0.2s ease-out',
+        slideUp: 'slideUp 0.25s ease-out',
+      },
     },
   },
   plugins: [],
