@@ -33,7 +33,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str = Field(..., min_length=6, max_length=128)
     phone_number: Optional[str] = Field(default="", max_length=30)
-    bio: Optional[str] = "PCOS Warrior & Wellness Explorer"
+    bio: Optional[str] = ""
     age: Optional[int] = Field(default=24, ge=10, le=120)
     height_cm: Optional[float] = Field(default=165.0, ge=50.0, le=260.0)
     weight_kg: Optional[float] = Field(default=60.0, ge=20.0, le=350.0)
@@ -68,6 +68,16 @@ class UserProfileUpdate(BaseModel):
     target_water_liters: Optional[float] = Field(default=None, ge=0.0, le=15.0)
     timezone: Optional[str] = Field(default=None, max_length=50)
     language: Optional[str] = Field(default=None, max_length=50)
+
+    @field_validator("full_name")
+    @classmethod
+    def clean_profile_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Full name cannot be empty.")
+        return cleaned[:100]
 
 
 class UserOut(UserBase):
@@ -226,6 +236,13 @@ class RiskAssessmentOut(BaseModel):
     risk_category: str
     factor_breakdown: Dict[str, Any]
     educational_summary: str
+    created_at: Optional[datetime] = None
+
+
+# Doctor Report Create Schema
+class ReportCreate(BaseModel):
+    title: Optional[str] = Field(default="Health Consultation Summary", max_length=150)
+    report_type: Optional[str] = Field(default="Consultation Summary", max_length=50)
 
 
 # Contact Schema

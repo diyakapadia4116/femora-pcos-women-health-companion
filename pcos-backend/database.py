@@ -68,7 +68,7 @@ IS_POSTGRES = DATABASE_URL.startswith("postgresql")
 
 connect_args = {}
 if IS_SQLITE:
-    connect_args = {"check_same_thread": False}
+    connect_args = {"check_same_thread": False, "timeout": 15}
 elif IS_POSTGRES:
     # Supabase requires SSL; the pooler (pgbouncer) does not support server-side prepared statements.
     connect_args = {"prepare_threshold": None, "connect_timeout": 10}

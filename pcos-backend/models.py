@@ -17,15 +17,15 @@ class User(Base):
     email = Column(String(120), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     phone_number = Column(String(30), default="")
-    bio = Column(Text, default="PCOS Warrior & Wellness Explorer")
+    bio = Column(Text, default="")
     
     # Biometric Profile
     age = Column(Integer, default=26)
     height_cm = Column(Float, default=165.0)
     weight_kg = Column(Float, default=64.0)
-    pcos_diagnosed = Column(Boolean, default=True)
-    diagnosis_year = Column(Integer, default=2022)
-    medical_history = Column(Text, default="Diagnosed with mild insulin resistance and irregular cycles in 2022.")
+    pcos_diagnosed = Column(Boolean, default=False)
+    diagnosis_year = Column(Integer, nullable=True, default=None)
+    medical_history = Column(Text, default="")
     
     # Goals & Preferences
     target_sleep_hours = Column(Float, default=8.0)

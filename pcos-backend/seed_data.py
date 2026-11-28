@@ -9,24 +9,24 @@ def seed_database():
     db: Session = SessionLocal()
 
     try:
-        existing_user = db.query(User).filter(User.email == "sarah.j@wellness.com").first()
+        existing_user = db.query(User).filter(User.email == "sarah@example.com").first()
         if existing_user:
             print("Demo user already exists in database.")
             return
 
-        print("Seeding demo user and clinical records...")
+        print("Seeding demo user and sample records...")
         user = User(
             full_name="Sarah Jenkins",
-            email="sarah.j@wellness.com",
-            password_hash=get_password_hash("password123"),
+            email="sarah@example.com",
+            password_hash=get_password_hash("Password123!"),
             phone_number="+1 (555) 902-1234",
-            bio="PCOS Warrior & Wellness Advocate. Focused on cycle syncing, nutrition, and holistic hormone health.",
+            bio="Tracking irregular cycles, daily hormone-related symptoms, and lifestyle habits.",
             age=26,
             height_cm=165.0,
             weight_kg=64.0,
             pcos_diagnosed=True,
             diagnosis_year=2022,
-            medical_history="Diagnosed with mild insulin resistance and oligomenorrhea (irregular cycles) in 2022. Responds well to inositol and stress management.",
+            medical_history="Documented insulin sensitivity variance and irregular cycles (2022). Tracking sleep, movement, and nutrition.",
             target_sleep_hours=8.0,
             target_water_liters=2.5,
             timezone="GMT -05:00 Eastern Time",
@@ -133,17 +133,27 @@ def seed_database():
             family_history=False,
             adult_acne=True,
             insulin_resistance=True,
-            risk_score=28.5,
-            risk_category="Low Risk",
+            risk_score=30.0,
+            risk_category="Moderate Risk",
             factor_breakdown={
-                "irregular_cycles": {"present": False, "weight": 0, "detail": "Cycle length of 31 days is in normal healthy range."},
-                "bmi_factor": {"present": False, "weight": 0, "detail": "BMI of 23.5 is in normal reference window."},
-                "hirsutism": {"present": False, "weight": 0, "detail": "No significant excess hair growth."},
-                "family_history": {"present": False, "weight": 0, "detail": "No known family history."},
-                "adult_acne": {"present": True, "weight": 12, "detail": "Mild jawline acne flare-ups noted."},
-                "insulin_resistance": {"present": True, "weight": 18, "detail": "Mild insulin sensitivity variance managed via diet."}
+                "irregular_cycles": {"present": False, "weight": 0, "detail": "Cycle length of 31 days is within the 21-35 day reference window."},
+                "bmi_factor": {"present": False, "weight": 0, "detail": "BMI of 23.5 is in the standard reference range."},
+                "hirsutism": {"present": False, "weight": 0, "detail": "No significant excess hair growth reported."},
+                "family_history": {"present": False, "weight": 0, "detail": "No known family history reported."},
+                "adult_acne": {"present": True, "weight": 12, "detail": "Jawline acne flare-ups noted."},
+                "insulin_resistance": {"present": True, "weight": 18, "detail": "Reported signs related to sugar and insulin sensitivity."},
+                "rotterdam_flags": {
+                    "irregular_cycles": False,
+                    "hirsutism_or_acne": True,
+                    "polycystic_ultrasound": False,
+                    "insulin_resistance_symptoms": True,
+                    "family_history_pcos": False
+                },
+                "criteria_count": 1,
+                "rotterdam_met": False,
+                "phenotype": "Sub-threshold (1 of 3 primary criteria reported)"
             },
-            educational_summary="Based on your biometrics and logged cycle regularity, your current risk score is 28.5% (Managed / Low Risk). Continue your anti-inflammatory diet and consistent hydration."
+            educational_summary="Based on self-reported items, mild androgenic and metabolic signs are present. Continue tracking cycles and discuss patterns with a healthcare professional."
         )
         db.add(risk)
 
@@ -151,48 +161,21 @@ def seed_database():
         reports = [
             DoctorReport(
                 user_id=user.id,
-                title="Monthly Wellness Analysis - October 2023",
+                title="Monthly Wellness Summary",
                 report_type="Monthly Insight",
-                file_size_kb=2400,
-                status="Ready",
-                shared_with_doctor=True,
-                summary_data={"cycle_regularity": 82, "avg_sleep": 7.4, "top_symptom": "Bloating", "wellness_score": 84}
-            ),
-            DoctorReport(
-                user_id=user.id,
-                title="Weekly Symptom Log Summary",
-                report_type="Weekly Summary",
-                file_size_kb=850,
-                status="Ready",
-                shared_with_doctor=True,
-                summary_data={"period_days": 5, "severity_avg": 4.2, "fatigue_drop": "15% reduction"}
-            ),
-            DoctorReport(
-                user_id=user.id,
-                title="PCOS Risk Prediction Report",
-                report_type="Clinical Assessment",
-                file_size_kb=1200,
+                file_size_kb=420,
                 status="Ready",
                 shared_with_doctor=False,
-                summary_data={"risk_score": 28.5, "rotterdam_markers": 1, "category": "Low Risk"}
+                summary_data={"cycles_logged": 6, "avg_sleep": 7.6, "top_symptom": "Bloating", "wellness_score": 82}
             ),
             DoctorReport(
                 user_id=user.id,
-                title="Hormonal Profile (Bloodwork)",
-                report_type="Laboratory Result",
-                file_size_kb=3100,
+                title="Symptom & Lifestyle Consultation Summary",
+                report_type="Consultation Summary",
+                file_size_kb=310,
                 status="Ready",
-                shared_with_doctor=True,
-                summary_data={"lh_fsh_ratio": "1.4:1 (Stabilizing)", "testosterone_total": "38 ng/dL (Normal)"}
-            ),
-            DoctorReport(
-                user_id=user.id,
-                title="November Cycle Prediction",
-                report_type="Monthly Insight",
-                file_size_kb=950,
-                status="Generating",
                 shared_with_doctor=False,
-                summary_data={"status": "Synthesizing next cycle window..."}
+                summary_data={"risk_score": 30.0, "rotterdam_markers": 1, "category": "Moderate Risk"}
             )
         ]
         for r in reports:
