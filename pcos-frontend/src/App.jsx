@@ -55,9 +55,22 @@ const ROUTE_TITLES = {
   profile: 'Profile',
 };
 
+const getRouteFromHash = () => {
+  if (typeof window === 'undefined') return 'landing';
+  const raw = window.location.hash.replace(/^#\/?/, '').split(/[?#]/)[0].trim().toLowerCase();
+  return VALID_ROUTES.includes(raw) ? raw : 'landing';
+};
+
 export default function App() {
-  const [currentRoute, setCurrentRoute] = useState('landing');
   const [user, setUser] = useState(() => api.getUser());
+  const [currentRoute, setCurrentRoute] = useState(() => {
+    const initial = getRouteFromHash();
+    const initialUser = api.getUser();
+    if (!initialUser && !PUBLIC_ROUTES.includes(initial)) {
+      return 'login';
+    }
+    return initial;
+  });
   const [toast, setToast] = useState({ message: '', type: 'success' });
   const [isToastPaused, setIsToastPaused] = useState(false);
   const [isQuickLogOpen, setIsQuickLogOpen] = useState(false);
@@ -65,12 +78,55 @@ export default function App() {
   const [dataVersion, setDataVersion] = useState(0);
 
   const scrollRef = useRef(null);
+  const userRef = useRef(user);
+  userRef.current = user;
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
   const isAppView = Boolean(user) && !PUBLIC_ROUTES.includes(currentRoute);
 
+  const syncHash = useCallback((route, replace = false) => {
+    if (typeof window === 'undefined') return;
+    const nextHash = `#/${route}`;
+    if (window.location.hash === nextHash) return;
+    try {
+      if (replace) {
+        window.history.replaceState({ route }, '', nextHash);
+      } else {
+        window.history.pushState({ route }, '', nextHash);
+      }
+    } catch {
+      if (replace) {
+        window.location.replace(nextHash);
+      } else {
+        window.location.hash = nextHash;
+      }
+    }
+  }, []);
+
   useKeyboardOpen(isAppView);
   useScrollTop(scrollRef, currentRoute, ROUTE_TITLES);
+
+  useEffect(() => {
+    syncHash(currentRoute, true);
+    const handlePopOrHash = () => {
+      const target = getRouteFromHash();
+      const activeUser = userRef.current;
+      setIsMobileDrawerOpen(false);
+      setIsQuickLogOpen(false);
+      if (!activeUser && !PUBLIC_ROUTES.includes(target)) {
+        setCurrentRoute('login');
+        syncHash('login', true);
+        return;
+      }
+      setCurrentRoute(target);
+    };
+    window.addEventListener('popstate', handlePopOrHash);
+    window.addEventListener('hashchange', handlePopOrHash);
+    return () => {
+      window.removeEventListener('popstate', handlePopOrHash);
+      window.removeEventListener('hashchange', handlePopOrHash);
+    };
+  }, [syncHash]);
 
   useEffect(() => {
     document.documentElement.dataset.shell = isAppView ? 'app' : 'public';
@@ -103,10 +159,11 @@ export default function App() {
       setIsQuickLogOpen(false);
       setIsMobileDrawerOpen(false);
       setCurrentRoute('login');
+      syncHash('login', true);
       showToast(message || 'Your session has expired. Please log in again.', 'error');
     });
     return () => setAuthExpiredHandler(null);
-  }, [showToast]);
+  }, [showToast, syncHash]);
 
   // Verify persisted token with backend on startup if a user session exists
   useEffect(() => {
@@ -126,13 +183,16 @@ export default function App() {
   // Fallback invalid or unauthorized routes cleanly
   useEffect(() => {
     if (!VALID_ROUTES.includes(currentRoute)) {
-      setCurrentRoute(user ? 'dashboard' : 'landing');
+      const fallback = user ? 'dashboard' : 'landing';
+      setCurrentRoute(fallback);
+      syncHash(fallback, true);
       return;
     }
     if (!user && !PUBLIC_ROUTES.includes(currentRoute)) {
       setCurrentRoute('login');
+      syncHash('login', true);
     }
-  }, [currentRoute, user]);
+  }, [currentRoute, user, syncHash]);
 
   const handleLoginSuccess = (userData, token) => {
     setUser(userData);
@@ -140,6 +200,7 @@ export default function App() {
     if (token) localStorage.setItem('pcos_token', token);
     setDataVersion((v) => v + 1);
     setCurrentRoute('dashboard');
+    syncHash('dashboard', true);
   };
 
   const handleDemoLogin = async () => {
@@ -159,11 +220,21 @@ export default function App() {
     setIsQuickLogOpen(false);
     showToast('Logged out safely.');
     setCurrentRoute('landing');
+    syncHash('landing', true);
   };
 
   const navigateTo = (route) => {
     if (!VALID_ROUTES.includes(route)) {
-      setCurrentRoute(user ? 'dashboard' : 'landing');
+      const fallback = user ? 'dashboard' : 'landing';
+      setCurrentRoute(fallback);
+      syncHash(fallback, true);
+      return;
+    }
+    if (!user && !PUBLIC_ROUTES.includes(route)) {
+      setIsMobileDrawerOpen(false);
+      setIsQuickLogOpen(false);
+      setCurrentRoute('login');
+      syncHash('login', true);
       return;
     }
     if (route === 'dashboard') {
@@ -171,7 +242,10 @@ export default function App() {
     }
     setIsMobileDrawerOpen(false);
     setIsQuickLogOpen(false);
-    setCurrentRoute(route);
+    if (route !== currentRoute) {
+      setCurrentRoute(route);
+      syncHash(route, false);
+    }
   };
 
   return (
