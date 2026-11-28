@@ -3,6 +3,12 @@ from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, 
 from sqlalchemy.orm import relationship
 from database import Base
 
+
+def _utcnow_naive() -> datetime.datetime:
+    """Return naive UTC timestamp compatible with existing TIMESTAMP WITHOUT TIME ZONE columns."""
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -26,7 +32,7 @@ class User(Base):
     target_water_liters = Column(Float, default=2.5)
     timezone = Column(String(50), default="GMT -05:00 Eastern Time")
     language = Column(String(50), default="English (United States)")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
 
     # Relationships
     cycle_logs = relationship("CycleLog", back_populates="user", cascade="all, delete-orphan")
@@ -49,7 +55,7 @@ class CycleLog(Base):
     cervical_mucus = Column(String(50), default="Dry / None") # Dry / None, Sticky, Creamy, Egg White
     is_predicted = Column(Boolean, default=False)
     notes = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
 
     user = relationship("User", back_populates="cycle_logs")
 
@@ -72,7 +78,7 @@ class SymptomLog(Base):
     headaches_severity = Column(Integer, default=0)
     
     daily_notes = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
 
     user = relationship("User", back_populates="symptom_logs")
 
@@ -91,6 +97,8 @@ class LifestyleLog(Base):
     activity_minutes = Column(Integer, default=45)
     activity_type = Column(String(50), default="Morning Yoga")
     activity_intensity = Column(String(20), default="Low") # Low, Moderate, High
+    steps_count = Column(Integer, default=0)
+    diet_type = Column(String(50), default="Balanced")
     
     # Nutrition metrics
     calories = Column(Integer, default=1850)
@@ -102,7 +110,7 @@ class LifestyleLog(Base):
     habits_completed = Column(JSON, default=list) # e.g. ["Meditation", "Vitamins", "Walking", "No Sugar", "Hydrated"]
     supplements = Column(JSON, default=list) # e.g. ["Inositol 2000mg", "Vitamin D3 5000IU", "Omega 3 1000mg"]
     
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
 
     user = relationship("User", back_populates="lifestyle_logs")
 
@@ -125,7 +133,7 @@ class RiskAssessment(Base):
     risk_category = Column(String(30), default="Low Risk") # Low Risk, Moderate Risk, Elevated / High Risk
     factor_breakdown = Column(JSON, default=dict)
     educational_summary = Column(Text, default="")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
 
     user = relationship("User", back_populates="risk_assessments")
 
@@ -141,7 +149,7 @@ class DoctorReport(Base):
     status = Column(String(30), default="Ready") # Ready, Generating
     shared_with_doctor = Column(Boolean, default=False)
     summary_data = Column(JSON, default=dict)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
 
     user = relationship("User", back_populates="doctor_reports")
 
@@ -154,4 +162,4 @@ class ContactMessage(Base):
     email = Column(String(120), nullable=False)
     subject = Column(String(150), nullable=False)
     message = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow_naive)
