@@ -13,6 +13,7 @@ import {
   X,
   Plus
 } from 'lucide-react';
+import Logo from './Logo';
 
 const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -67,9 +68,7 @@ export default function MobileDrawer({ isOpen, onClose, currentRoute, setCurrent
               onClick={() => handleSelect('dashboard')}
               className="flex items-center gap-3 text-left min-h-[44px]"
             >
-              <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-200 shrink-0">
-                <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-              </div>
+              <Logo size="md" className="border border-slate-200" />
               <div>
                 <div className="font-bold text-teal-800 text-lg leading-tight tracking-tight">
                   femora.

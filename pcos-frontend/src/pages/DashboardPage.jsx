@@ -140,7 +140,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
                 0 logs recorded yet
               </span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-black text-slate-900">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900">
               Start by Recording Your Own Baseline Data
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">

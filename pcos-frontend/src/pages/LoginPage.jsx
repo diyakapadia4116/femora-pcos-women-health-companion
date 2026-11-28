@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
+import Logo from '../components/Logo';
 
 export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin, onShowToast }) {
   const [email, setEmail] = useState('');
@@ -53,9 +54,7 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
         <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
           <div className="relative z-10 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full overflow-hidden shadow-sm border border-white/20 shrink-0">
-                <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-              </div>
+              <Logo size="lg" className="shadow-sm border border-white/20" />
               <div>
                 <span className="font-bold text-lg tracking-tight block">femora.</span>
                 <span className="text-[10px] text-teal-200 lowercase tracking-wide block">your cycle, your rhythm</span>

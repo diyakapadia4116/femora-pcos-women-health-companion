@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bell, Plus, Menu, CalendarDays, Activity, ShieldAlert } from 'lucide-react';
+import Logo from './Logo';
 
 const ROUTE_TITLES = {
   dashboard: 'Dashboard',
@@ -57,9 +58,7 @@ export default function AppHeader({
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          <div className="lg:hidden w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0">
-            <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-          </div>
+          <Logo size="sm" className="lg:hidden border border-slate-200" />
           <span className="text-sm sm:text-base font-bold text-slate-800 truncate">
             {pageTitle}
           </span>

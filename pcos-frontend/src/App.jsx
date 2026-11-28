@@ -136,7 +136,7 @@ export default function App() {
   const isAppView = Boolean(user) && !PUBLIC_ROUTES.includes(currentRoute);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900 overflow-x-hidden">
+    <div className="min-h-app bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-teal-700 focus:text-white focus:text-xs focus:font-bold"
@@ -214,7 +214,7 @@ export default function App() {
           />
 
           {/* Right Main Panel */}
-          <div className="flex-1 min-w-0 flex flex-col lg:overflow-y-auto overflow-x-hidden">
+          <div className="flex-1 min-w-0 flex flex-col lg:overflow-y-auto">
             <AppHeader
               user={user}
               currentRoute={currentRoute}

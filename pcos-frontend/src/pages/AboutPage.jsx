@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, Heart, TrendingUp } from 'lucide-react';
+import Footer from '../components/Footer';
 
 export default function AboutPage({ setCurrentRoute }) {
   return (
@@ -56,27 +57,10 @@ export default function AboutPage({ setCurrentRoute }) {
       </section>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-10 sm:py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full overflow-hidden shadow-xs border border-slate-200 shrink-0">
-                <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-              </div>
-              <span className="font-bold text-teal-800 text-lg">femora.</span>
-            </div>
-            <div className="flex flex-wrap justify-center gap-6 text-xs text-slate-500 font-medium">
-              <button type="button" onClick={() => setCurrentRoute('landing')} className="min-h-[44px] px-2 hover:text-teal-700">Features</button>
-              <button type="button" onClick={() => setCurrentRoute('about')} className="min-h-[44px] px-2 hover:text-teal-700">About Platform</button>
-              <button type="button" onClick={() => setCurrentRoute('contact')} className="min-h-[44px] px-2 hover:text-teal-700">Contact Team</button>
-            </div>
-          </div>
-          <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row justify-between gap-2 text-xs text-slate-400">
-            <p>© 2026 femora.</p>
-            <p>Informational wellness tracking companion.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer
+        setCurrentRoute={setCurrentRoute}
+        tagline="Informational wellness tracking companion."
+      />
     </div>
   );
 }

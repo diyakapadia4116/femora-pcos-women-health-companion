@@ -1,5 +1,6 @@
 import React from 'react';
 import { Activity, Menu, X } from 'lucide-react';
+import Logo from './Logo';
 
 export default function Navbar({ currentRoute, setCurrentRoute, user, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -22,9 +23,7 @@ export default function Navbar({ currentRoute, setCurrentRoute, user, onLogout }
             onClick={() => navigate(user ? 'dashboard' : 'landing')}
             className="flex items-center gap-3 cursor-pointer group text-left min-h-[44px]"
           >
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden shadow-xs border border-slate-200 group-hover:scale-105 transition-transform shrink-0">
-              <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-            </div>
+            <Logo size="xl" className="shadow-xs border border-slate-200 group-hover:scale-105 transition-transform" />
             <div>
               <span className="text-xl sm:text-2xl font-extrabold text-teal-800 tracking-tight flex items-center gap-1.5">
                 femora.

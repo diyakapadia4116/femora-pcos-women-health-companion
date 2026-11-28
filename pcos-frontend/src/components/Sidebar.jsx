@@ -11,6 +11,7 @@ import {
   LogOut,
   Sparkles
 } from 'lucide-react';
+import Logo from './Logo';
 
 export default function Sidebar({ currentRoute, setCurrentRoute, onLogout, user }) {
   const menuItems = [
@@ -34,9 +35,7 @@ export default function Sidebar({ currentRoute, setCurrentRoute, onLogout, user 
           onClick={() => setCurrentRoute('dashboard')}
           className="w-full text-left p-6 flex items-center gap-3 border-b border-slate-100 cursor-pointer group"
         >
-          <div className="w-10 h-10 rounded-full overflow-hidden shadow-sm border border-slate-200 group-hover:scale-105 transition-transform shrink-0">
-            <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-          </div>
+          <Logo size="md" className="shadow-sm border border-slate-200 group-hover:scale-105 transition-transform" />
           <div>
             <div className="font-bold text-teal-800 text-lg leading-tight tracking-tight">
               femora.

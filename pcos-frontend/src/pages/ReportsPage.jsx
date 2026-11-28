@@ -14,6 +14,7 @@ import {
   FileText
 } from 'lucide-react';
 import { api } from '../services/api';
+import Logo from '../components/Logo';
 
 export default function ReportsPage({ user, onShowToast }) {
   const [report, setReport] = useState(null);
@@ -222,9 +223,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Report Header */}
         <div className="flex flex-wrap justify-between items-start gap-4 pb-5 border-b-2 border-teal-600">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full overflow-hidden shadow-sm border border-slate-200 shrink-0">
-              <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
-            </div>
+            <Logo size="lg" className="shadow-sm border border-slate-200" />
             <div>
               <div className="text-teal-800 font-extrabold text-lg tracking-tight">femora.</div>
               <p className="text-[10px] font-semibold text-slate-500 lowercase tracking-wide">your cycle, your rhythm</p>
@@ -238,7 +237,15 @@ export default function ReportsPage({ user, onShowToast }) {
 
         {/* Report Visual Banner */}
         <div className="w-full h-36 sm:h-48 rounded-2xl overflow-hidden shadow-sm border border-slate-100 print-avoid-break">
-          <img src="/report_pic.jpg" alt="Femora Consultation Summary Banner" className="w-full h-full object-cover" />
+          <img
+            src="/report_pic.jpg"
+            alt="Femora Consultation Summary Banner"
+            width={781}
+            height={342}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover"
+          />
         </div>
 
         {/* Section 1: About Patient */}
