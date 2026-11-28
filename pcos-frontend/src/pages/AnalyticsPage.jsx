@@ -181,8 +181,10 @@ export default function AnalyticsPage({ setCurrentRoute }) {
     labels: cycleHistory.map((c) => c.start_date),
     datasets: [
       {
-        label: 'Cycle Length (days)',
-        data: cycleHistory.map((c) => c.cycle_length || 28),
+        label: 'Total Cycle Span (days)',
+        data: cycleHistory.map(
+          (c) => c.total_cycle_length || ((c.period_duration || 5) + (c.cycle_length || 21))
+        ),
         backgroundColor: 'rgba(244, 63, 94, 0.7)',
         borderRadius: 6,
       },

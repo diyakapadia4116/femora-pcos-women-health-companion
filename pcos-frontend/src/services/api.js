@@ -376,13 +376,16 @@ export const api = {
         current_day: data.cycle.current_cycle_day,
         has_started_cycle: data.cycle.has_started_cycle ?? data.cycle.current_cycle_day > 0,
         current_phase: data.cycle.current_phase,
-        cycle_length: data.cycle.active_cycle_length || data.cycle.avg_cycle_length || 28,
+        cycle_length: data.cycle.active_cycle_length || data.cycle.avg_cycle_length || 21,
+        total_cycle_length:
+          data.cycle.total_cycle_length ||
+          (data.cycle.active_period_duration || 5) + (data.cycle.active_cycle_length || 21),
         period_duration: data.cycle.active_period_duration || data.cycle.avg_period_duration || 5,
         next_period_days: daysUntilNext,
         next_period_date: nextDate
           ? nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           : null,
-        regularity: `${data.cycle.active_cycle_length || data.cycle.avg_cycle_length} days (${historyCount} cycle${historyCount > 1 ? 's' : ''} tracked)`
+        regularity: `${data.cycle.active_cycle_length || data.cycle.avg_cycle_length}d gap (${historyCount} cycle${historyCount > 1 ? 's' : ''} tracked)`
       };
     }
 
@@ -514,15 +517,18 @@ export const api = {
       current_phase: analytics.current_phase,
       days_until_next: analytics.days_until_next ?? null,
       phase_description: analytics.phase_description,
-      predicted_cycle_length: analytics.active_cycle_length || analytics.avg_cycle_length || 28,
-      active_cycle_length: analytics.active_cycle_length || analytics.avg_cycle_length || 28,
-      avg_cycle_length: analytics.avg_cycle_length || 28,
+      predicted_cycle_length: analytics.active_cycle_length || analytics.avg_cycle_length || 21,
+      active_cycle_length: analytics.active_cycle_length || analytics.avg_cycle_length || 21,
+      total_cycle_length:
+        analytics.total_cycle_length ||
+        (analytics.active_period_duration || 5) + (analytics.active_cycle_length || 21),
+      avg_cycle_length: analytics.avg_cycle_length || 21,
       avg_period_duration: analytics.active_period_duration || analytics.avg_period_duration || 5,
       active_period_duration: analytics.active_period_duration || analytics.avg_period_duration || 5,
       regularity_status:
         history.length > 1
-          ? `Repeating every ${analytics.active_cycle_length || analytics.avg_cycle_length}d · avg ${analytics.avg_cycle_length}d`
-          : 'Initial baseline cycle',
+          ? `${analytics.active_period_duration || 5}d period + ${analytics.active_cycle_length || analytics.avg_cycle_length}d gap (avg ${analytics.avg_cycle_length}d gap)`
+          : `${analytics.active_period_duration || 5}d period + ${analytics.active_cycle_length || analytics.avg_cycle_length}d gap`,
       next_period_estimate: nextDate
         ? nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : 'Unavailable',
@@ -844,7 +850,7 @@ export const api = {
       risk_history: Array.isArray(riskHistory) ? riskHistory : [],
       cycle_summary: cycleAnalytics?.has_data
         ? {
-            average_length: cycleAnalytics.avg_cycle_length,
+            average_length: cycleAnalytics.total_cycle_length || cycleAnalytics.avg_cycle_length,
             regularity:
               cycleHistory.length > 1
                 ? `Variance ${cycleAnalytics.cycle_variance} days (${cycleAnalytics.regularity_score}/100)`

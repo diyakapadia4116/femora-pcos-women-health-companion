@@ -762,7 +762,7 @@ export async function generateFemoraPdfReport(reportData, options = {}) {
         body: history.map((h) => [
           h.start_date || '—',
           h.end_date || '—',
-          `${h.cycle_length ?? 28} days`,
+          `${h.total_cycle_length ?? ((h.period_duration ?? 5) + (h.cycle_length ?? 21))} days (${h.cycle_length ?? 21}d gap)`,
           `${h.period_duration ?? 5} days`,
           h.flow_intensity || 'Medium',
           h.cervical_mucus || 'Dry / None',
