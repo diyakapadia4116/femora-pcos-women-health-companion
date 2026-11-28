@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Save,
   RotateCcw,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api, toLocalIso } from '../services/api';
 import StickyActionBar from '../components/StickyActionBar';
+import PageContainer from '../components/PageContainer';
 
 const DRAFT_KEY = 'pcos_symptom_draft';
 
@@ -57,6 +58,26 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
   const [recentLogs, setRecentLogs] = useState([]);
   const [justSaved, setJustSaved] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const tabRefs = useRef([]);
+
+  const selectCategory = (cat, index) => {
+    setActiveCategory(cat);
+    const btn = tabRefs.current[index];
+    btn?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  };
+
+  const handleTabKeyDown = (e, idx) => {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % CATEGORIES.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + CATEGORIES.length) % CATEGORIES.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = CATEGORIES.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      selectCategory(CATEGORIES[nextIdx], nextIdx);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
 
   const loadLogs = useCallback(async () => {
     try {
@@ -148,18 +169,20 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
 
   if (loading && recentLogs.length === 0) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 h-96 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="lg:col-span-5 h-96 bg-white rounded-3xl border border-slate-200/80" />
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div className="xl:col-span-7 h-96 bg-white rounded-3xl border border-slate-200/80" />
+            <div className="xl:col-span-5 h-96 bg-white rounded-3xl border border-slate-200/80" />
+          </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer>
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
         <div>
@@ -218,26 +241,9 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
         </div>
       )}
 
-      {justSaved && setCurrentRoute && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm">
-          <div className="flex items-center gap-2 text-emerald-800 font-semibold text-xs sm:text-sm">
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Symptoms saved for {symptoms.log_date}.</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCurrentRoute('dashboard')}
-            className="femora-btn-secondary femora-btn-sm rounded-xl text-emerald-800 border-emerald-300 hover:bg-emerald-100 px-4"
-          >
-            <span>View Dashboard</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8">
         {/* Left 7 Cols: Form & Sliders */}
-        <form onSubmit={handleSave} className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+        <form onSubmit={handleSave} className="xl:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Severity Check-in (0-10)</h2>
@@ -259,18 +265,25 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
             </div>
           </div>
 
-          {/* Category Filter Chips */}
-          <div role="tablist" aria-label="Filter symptoms by category" className="flex flex-wrap gap-2">
-            {CATEGORIES.map((cat) => {
+          {/* Category Filter Chips: single-row horizontal scroller on phones, wraps from sm+ */}
+          <div
+            role="tablist"
+            aria-label="Filter symptoms by category"
+            className="flex gap-2 overflow-x-auto snap-x snap-mandatory -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {CATEGORIES.map((cat, idx) => {
               const active = activeCategory === cat;
               return (
                 <button
                   key={cat}
+                  ref={(el) => { tabRefs.current[idx] = el; }}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`femora-chip font-bold ${
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => selectCategory(cat, idx)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`shrink-0 snap-start femora-chip font-bold ${
                     active
                       ? 'bg-teal-700 border-teal-700 text-white shadow-xs'
                       : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
@@ -352,11 +365,28 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
                 <span>Save Symptoms for {symptoms.log_date}</span>
               </button>
             </StickyActionBar>
+
+            {justSaved && setCurrentRoute && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm animate-fadeIn">
+                <div className="flex items-center gap-2 text-emerald-800 font-semibold text-xs sm:text-sm">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Symptoms saved for {symptoms.log_date}.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentRoute('dashboard')}
+                  className="femora-btn-secondary femora-btn-sm rounded-xl text-emerald-800 border-emerald-300 hover:bg-emerald-100 px-4"
+                >
+                  <span>View Dashboard</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         </form>
 
         {/* Right 5 Cols: Summary & History */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="xl:col-span-5 space-y-6 min-w-0">
           <div className="p-6 bg-gradient-to-br from-rose-50 to-pink-50 rounded-3xl border border-rose-200/80 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-rose-800 uppercase tracking-wider">
               <Sparkles className="w-4 h-4 text-rose-600" aria-hidden="true" />
@@ -406,7 +436,7 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
             <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
               Recent History
             </h2>
-            <div className="space-y-2 text-xs max-h-80 overflow-y-auto pr-1">
+            <div className="space-y-2 text-xs max-h-[min(20rem,60dvh)] overflow-y-auto pr-1">
               {recentLogs.length > 0 ? (
                 [...recentLogs].reverse().slice(0, 8).map((item) => (
                   <div key={item.id || item.log_date} className="p-3 bg-slate-50 rounded-xl flex justify-between items-center gap-2">
@@ -472,6 +502,6 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

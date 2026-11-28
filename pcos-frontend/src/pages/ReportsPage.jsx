@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import Logo from '../components/Logo';
+import PageContainer from '../components/PageContainer';
 
 export default function ReportsPage({ user, onShowToast }) {
   const [report, setReport] = useState(null);
@@ -140,16 +141,18 @@ export default function ReportsPage({ user, onShowToast }) {
 
   if (loading && !report) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
-      </div>
+      <PageContainer width="4xl" className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
+        </div>
+      </PageContainer>
     );
   }
 
   if (errorMsg && !report) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
+      <PageContainer width="4xl">
         <div className="bg-white p-8 rounded-3xl border border-rose-200 text-center space-y-4">
           <AlertCircle className="w-10 h-10 text-rose-600 mx-auto" aria-hidden="true" />
           <h2 className="text-lg font-bold text-slate-900">Could not load consultation report</h2>
@@ -159,7 +162,7 @@ export default function ReportsPage({ user, onShowToast }) {
             <span>Retry</span>
           </button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -167,10 +170,10 @@ export default function ReportsPage({ user, onShowToast }) {
   const today = new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-fadeIn">
+    <PageContainer width="4xl" className="space-y-6 animate-fadeIn">
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs print:hidden no-print">
-        <div>
+        <div className="min-w-0">
           <span className="text-xs font-bold uppercase tracking-wider text-teal-700 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
             Consultation Export
           </span>
@@ -181,13 +184,13 @@ export default function ReportsPage({ user, onShowToast }) {
             Export a structured analytical PDF report saved automatically as <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-semibold">name_date_time.pdf</code>, or save a dated snapshot.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
             aria-busy={isExportingPdf}
-            className="femora-btn-primary femora-btn-sm rounded-xl px-4"
+            className="col-span-2 femora-btn-primary femora-btn-sm rounded-xl px-4"
           >
             {isExportingPdf ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -201,7 +204,7 @@ export default function ReportsPage({ user, onShowToast }) {
             onClick={handleSaveSnapshot}
             disabled={isSavingSnapshot}
             aria-busy={isSavingSnapshot}
-            className="femora-btn-soft femora-btn-sm rounded-xl px-4"
+            className="col-span-2 sm:col-span-1 femora-btn-soft femora-btn-sm rounded-xl px-4"
           >
             {isSavingSnapshot ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -272,9 +275,9 @@ export default function ReportsPage({ user, onShowToast }) {
               { label: 'Weight', value: user?.weight_kg ? `${user.weight_kg} kg` : 'Not set' },
               { label: 'Height', value: user?.height_cm ? `${user.height_cm} cm` : 'Not set' },
             ].map((item, i) => (
-              <div key={i} className="p-3.5 sm:p-4 bg-slate-50 rounded-2xl border border-slate-100">
+              <div key={i} className="p-3.5 sm:p-4 bg-slate-50 rounded-2xl border border-slate-100 min-w-0">
                 <span className="text-[11px] text-slate-400 font-medium uppercase tracking-wider block">{item.label}</span>
-                <strong className="text-slate-900 text-xs sm:text-sm font-bold">{item.value}</strong>
+                <strong className="text-slate-900 text-xs sm:text-sm font-bold block break-words">{item.value}</strong>
               </div>
             ))}
           </div>
@@ -464,10 +467,10 @@ export default function ReportsPage({ user, onShowToast }) {
         {savedReports.length > 0 ? (
           <div className="space-y-2">
             {savedReports.map((r) => (
-              <div key={r.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-wrap justify-between items-center gap-3 text-xs">
-                <div>
-                  <div className="font-bold text-slate-800">{r.title}</div>
-                  <div className="text-[11px] text-slate-500">
+              <div key={r.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex justify-between items-center gap-3 text-xs">
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-slate-800 break-words">{r.title}</div>
+                  <div className="text-[11px] text-slate-500 break-words">
                     {r.report_type} | Avg Cycle: {r.summary_data?.avg_cycle_length ?? 'N/A'}d | Risk Score: {r.summary_data?.risk_score ?? 'Pending'}
                   </div>
                 </div>
@@ -486,6 +489,6 @@ export default function ReportsPage({ user, onShowToast }) {
           <p className="text-xs text-slate-500">Tap Save Snapshot above to keep a timestamped copy of your summary in your account.</p>
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

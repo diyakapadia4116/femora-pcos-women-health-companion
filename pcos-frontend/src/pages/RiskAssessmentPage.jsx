@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -12,7 +12,9 @@ import {
   Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
+import PageContainer from '../components/PageContainer';
 import StickyActionBar from '../components/StickyActionBar';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 const CRITERIA = [
   {
@@ -62,6 +64,8 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
   const [errorMsg, setErrorMsg] = useState('');
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const resultHeadingRef = useRef(null);
+  const isXlUp = useMediaQuery('(min-width: 1280px)');
 
   const loadData = useCallback(async () => {
     try {
@@ -99,6 +103,13 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
     try {
       const res = await api.calculateRisk(assessment);
       setResult(res);
+      if (!isXlUp) {
+        requestAnimationFrame(() => {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          resultHeadingRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+          resultHeadingRef.current?.focus({ preventScroll: true });
+        });
+      }
       const updatedHistory = await api.getRiskHistory().catch(() => []);
       setHistory(Array.isArray(updatedHistory) ? updatedHistory : []);
       if (onShowToast) {
@@ -149,18 +160,20 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
 
   if (loading && !result && history.length === 0) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 h-96 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="lg:col-span-5 h-96 bg-white rounded-3xl border border-slate-200/80" />
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div className="xl:col-span-7 h-96 bg-white rounded-3xl border border-slate-200/80" />
+            <div className="xl:col-span-5 h-96 bg-white rounded-3xl border border-slate-200/80" />
+          </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer className="space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
       <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-800 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
@@ -191,9 +204,9 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8">
         {/* Left: Accessible Checklist */}
-        <div className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+        <div className="xl:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 min-w-0">
           <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-100">
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-slate-900">Self-Reported Indicators</h2>
@@ -204,7 +217,7 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
               onClick={runRiskCalculation}
               disabled={isEvaluating}
               aria-busy={isEvaluating}
-              className="femora-btn-primary femora-btn-sm px-4 shadow-xs"
+              className="hidden sm:inline-flex femora-btn-primary femora-btn-sm px-4 shadow-xs"
             >
               {isEvaluating ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
@@ -279,13 +292,15 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
         </div>
 
         {/* Right: Results + Historical Assessments */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="xl:col-span-5 space-y-6 min-w-0">
           {result ? (
-            <div className="p-6 sm:p-8 bg-gradient-to-br from-teal-800 to-teal-900 text-white rounded-3xl shadow-xl space-y-5 animate-fadeIn">
+            <div className="p-6 sm:p-8 bg-gradient-to-br from-teal-800 to-teal-900 text-white rounded-3xl shadow-xl space-y-5 animate-fadeIn scroll-mt-4">
               <div className="flex justify-between items-start gap-3">
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">Informational Result</span>
-                  <h2 className="text-2xl font-extrabold mt-1">{result.risk_level || 'Assessed'}</h2>
+                  <h2 ref={resultHeadingRef} tabIndex={-1} className="text-2xl font-extrabold mt-1 rounded-md focus-visible:outline-2 focus-visible:outline-emerald-300">
+                    {result.risk_level || 'Assessed'}
+                  </h2>
                   {result.assessment_date && (
                     <p className="text-[11px] text-teal-200 mt-0.5">Recorded {result.assessment_date}</p>
                   )}
@@ -412,7 +427,7 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
               </h3>
             </div>
             {history.length > 0 ? (
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+              <div className="space-y-2 max-h-[min(14rem,50dvh)] overflow-y-auto pr-1 text-xs">
                 {history.map((item) => (
                   <button
                     key={item.id}
@@ -441,6 +456,6 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

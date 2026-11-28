@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Utensils,
   Dumbbell,
@@ -13,6 +13,14 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { api } from '../services/api';
+import PageContainer from '../components/PageContainer';
+
+const TABS = [
+  { id: 'nutrition', label: 'Nutrition', icon: Utensils },
+  { id: 'fitness', label: 'Movement', icon: Dumbbell },
+  { id: 'stress', label: 'Sleep & Stress', icon: Moon },
+  { id: 'supplements', label: 'Evidence Notes', icon: Leaf },
+];
 
 const MEALS = {
   veg: [
@@ -85,6 +93,7 @@ const getWorkoutSuggestion = (steps, stress, fatigue) => {
 
 export default function PersonalizedPathPage({ onShowToast }) {
   const [activeTab, setActiveTab] = useState('nutrition');
+  const tabRefs = useRef([]);
   const [dietPref, setDietPref] = useState(
     () => localStorage.getItem('pcos_diet_pref') || 'veg'
   );
@@ -136,18 +145,37 @@ export default function PersonalizedPathPage({ onShowToast }) {
   const workoutType = getWorkoutSuggestion(steps, stressScore, hasFatigue ? 8 : 3);
   const meals = MEALS[dietPref] || MEALS.veg;
 
+  const selectTab = (tabId, idx) => {
+    setActiveTab(tabId);
+    tabRefs.current[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
+  const handleTabKeyDown = (e, idx) => {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = TABS.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    selectTab(TABS[nextIdx].id, nextIdx);
+    tabRefs.current[nextIdx]?.focus();
+  };
+
   if (loading && !dashboard && recommendations.length === 0) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="h-12 w-full max-w-md bg-white rounded-2xl border border-slate-200/80" />
-        <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
-      </div>
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="h-12 w-full max-w-md bg-white rounded-2xl border border-slate-200/80" />
+          <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
+        </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer className="space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
       <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
         <span className="text-xs font-bold uppercase tracking-wider text-rose-700 px-3 py-1 bg-rose-50 rounded-full border border-rose-100">
@@ -189,30 +217,34 @@ export default function PersonalizedPathPage({ onShowToast }) {
         )}
       </div>
 
-      {/* Tab Navigation */}
-      <div role="tablist" aria-label="Wellness plan sections" className="flex flex-wrap gap-2.5 sm:gap-3">
-        {[
-          { id: 'nutrition', label: 'Nutrition', icon: Utensils },
-          { id: 'fitness', label: 'Movement', icon: Dumbbell },
-          { id: 'stress', label: 'Sleep & Stress', icon: Moon },
-          { id: 'supplements', label: 'Evidence Notes', icon: Leaf },
-        ].map((tab) => {
+      {/* Tab Navigation: horizontal snap scroller on phones, wraps from sm+ */}
+      <div
+        role="tablist"
+        aria-label="Wellness plan sections"
+        className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {TABS.map((tab, idx) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              id={`tab-${tab.id}`}
+              ref={(el) => { tabRefs.current[idx] = el; }}
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              aria-controls={`panel-${tab.id}`}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => selectTab(tab.id, idx)}
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              className={`shrink-0 snap-start min-h-[44px] flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 isActive
                   ? 'bg-teal-700 text-white shadow-md shadow-teal-700/20'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
-              <Icon className="w-4 h-4" aria-hidden="true" />
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{tab.label}</span>
             </button>
           );
@@ -221,8 +253,13 @@ export default function PersonalizedPathPage({ onShowToast }) {
 
       {/* NUTRITION TAB */}
       {activeTab === 'nutrition' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-          <div className="lg:col-span-8 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+        <div
+          id="panel-nutrition"
+          role="tabpanel"
+          aria-labelledby="tab-nutrition"
+          className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8"
+        >
+          <div className="xl:col-span-8 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6 min-w-0">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Sample Low-GI Daily Meal Structure</h2>
               <p className="text-xs text-slate-500 mt-1">Select a dietary preference to customize examples:</p>
@@ -283,7 +320,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             </div>
           </div>
 
-          <div className="lg:col-span-4 space-y-6">
+          <div className="xl:col-span-4 space-y-6 min-w-0">
             <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
               <h3 className="text-sm font-bold text-slate-900">Seed Rotation Example</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
@@ -329,7 +366,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
 
       {/* FITNESS TAB */}
       {activeTab === 'fitness' && (
-        <div className="space-y-6">
+        <div id="panel-fitness" role="tabpanel" aria-labelledby="tab-fitness" className="space-y-6">
           <div className={`p-5 rounded-2xl border text-xs sm:text-sm font-medium ${
             workoutType === 'gentle'
               ? 'bg-indigo-50 border-indigo-100 text-indigo-800'
@@ -348,7 +385,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
             <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'strength' ? 'border-teal-300 ring-2 ring-teal-100' : 'border-slate-200/80'}`}>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">Option 1: Strength</span>
@@ -384,7 +421,12 @@ export default function PersonalizedPathPage({ onShowToast }) {
 
       {/* STRESS & SLEEP TAB */}
       {activeTab === 'stress' && (
-        <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+        <div
+          id="panel-stress"
+          role="tabpanel"
+          aria-labelledby="tab-stress"
+          className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6"
+        >
           <div>
             <h2 className="text-lg font-bold text-slate-900">Sleep Hygiene &amp; Stress Management</h2>
             <p className="text-xs text-slate-500 mt-1">Consistent sleep schedules and brief calming breaks support daily recovery.</p>
@@ -404,7 +446,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
             <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-2">
               <h3 className="text-xs font-bold text-indigo-800 uppercase tracking-wider">Slow Breathing Break</h3>
               <p className="text-xs text-slate-700 leading-relaxed">Inhale gently for 4 seconds and exhale slowly for 6-8 seconds for 3-5 minutes before bed to support wind-down.</p>
@@ -426,7 +468,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
 
       {/* SUPPLEMENTS / EVIDENCE NOTES TAB */}
       {activeTab === 'supplements' && (
-        <div className="space-y-6">
+        <div id="panel-supplements" role="tabpanel" aria-labelledby="tab-supplements" className="space-y-6">
           <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-xs text-amber-900 leading-relaxed">
@@ -448,7 +490,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {(recommendations.length > 0
               ? recommendations.map((r) => ({
                   name: r.title,
@@ -502,6 +544,6 @@ export default function PersonalizedPathPage({ onShowToast }) {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -10,6 +10,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
+import PageContainer from '../components/PageContainer';
 import StickyActionBar from '../components/StickyActionBar';
 
 export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast }) {
@@ -154,15 +155,17 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
 
   if (loading && !profile.email) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
-      </div>
+      <PageContainer width="4xl" className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
+        </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer width="4xl" className="space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
       <div className="flex flex-wrap justify-between items-start gap-4 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
         <div>
@@ -237,7 +240,7 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
             </div>
             <div className="text-center sm:text-left space-y-1 min-w-0">
               <h2 className="text-xl font-bold text-slate-900 truncate">{profile.full_name || 'User'}</h2>
-              <p className="text-xs text-slate-500 truncate">{profile.email}</p>
+              <p className="text-xs text-slate-500 truncate" title={profile.email}>{profile.email}</p>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-100">
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{profile.pcos_diagnosed ? 'Confirmed PCOS Diagnosis' : 'Tracking & Monitoring'}</span>
@@ -507,6 +510,6 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
           </div>
         </StickyActionBar>
       </form>
-    </div>
+    </PageContainer>
   );
 }

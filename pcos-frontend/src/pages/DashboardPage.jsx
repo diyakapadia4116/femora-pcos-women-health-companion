@@ -15,6 +15,7 @@ import {
   Plus
 } from 'lucide-react';
 import { api } from '../services/api';
+import PageContainer from '../components/PageContainer';
 
 export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, onShowToast }) {
   const [dashboardData, setDashboardData] = useState(null);
@@ -41,24 +42,26 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
 
   if (loading) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true" aria-label="Loading dashboard">
-        <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />
-          ))}
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" aria-label="Loading dashboard" className="space-y-6">
+          <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div className="xl:col-span-8 h-64 bg-white rounded-3xl border border-slate-200/80" />
+            <div className="xl:col-span-4 h-64 bg-white rounded-3xl border border-slate-200/80" />
+          </div>
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 h-64 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="lg:col-span-4 h-64 bg-white rounded-3xl border border-slate-200/80" />
-        </div>
-      </div>
+      </PageContainer>
     );
   }
 
   if (errorMsg && !dashboardData) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
+      <PageContainer width="4xl">
         <div className="bg-white p-8 rounded-3xl border border-rose-200 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 mx-auto flex items-center justify-center">
             <AlertCircle className="w-6 h-6" aria-hidden="true" />
@@ -74,7 +77,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             <span>Retry</span>
           </button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -97,16 +100,16 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
   const insightsList = Array.isArray(d?.latest_insights) ? d.latest_insights : [];
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer>
       {/* Top Greeting Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-7 rounded-3xl border border-slate-200/80 shadow-xs">
         <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight truncate">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight line-clamp-2 sm:truncate min-w-0">
               Welcome back, {displayName}
             </h1>
             {hasData && cyclePhase && (
-              <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-100">
+              <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-100 shrink-0">
                 {cyclePhase}
               </span>
             )}
@@ -121,7 +124,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
         <button
           type="button"
           onClick={onOpenQuickLog}
-          className="femora-btn-primary hover:shadow-teal-700/20 shrink-0"
+          className="femora-btn-primary femora-btn-block sm:w-auto hover:shadow-teal-700/20 shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Log Daily Stats</span>
@@ -148,16 +151,16 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <button
               type="button"
               onClick={onOpenQuickLog}
-              className="p-5 bg-white rounded-2xl border border-teal-200/80 shadow-xs hover:shadow-md hover:border-teal-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
+              className="p-5 bg-white rounded-2xl border border-teal-200/80 shadow-xs hover:shadow-md hover:border-teal-400 active:scale-98 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-w-0"
             >
               <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
                 <Sparkles className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-teal-700">1. Quick Daily Check-in</h3>
                 <p className="text-xs text-slate-500 mt-1">Record symptoms, sleep, and water intake in one step.</p>
               </div>
@@ -170,12 +173,12 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             <button
               type="button"
               onClick={() => setCurrentRoute('cycle')}
-              className="p-5 bg-white rounded-2xl border border-rose-200/80 shadow-xs hover:shadow-md hover:border-rose-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
+              className="p-5 bg-white rounded-2xl border border-rose-200/80 shadow-xs hover:shadow-md hover:border-rose-400 active:scale-98 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-w-0"
             >
               <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center">
                 <CalendarDays className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-rose-700">2. Log Period Dates</h3>
                 <p className="text-xs text-slate-500 mt-1">Enter your last period start date to estimate your cycle window.</p>
               </div>
@@ -188,12 +191,12 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             <button
               type="button"
               onClick={() => setCurrentRoute('lifestyle')}
-              className="p-5 bg-white rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
+              className="p-5 bg-white rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md hover:border-emerald-400 active:scale-98 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-w-0"
             >
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
                 <Heart className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700">3. Track Habits</h3>
                 <p className="text-xs text-slate-500 mt-1">Log sleep duration, water intake, stress, and activity.</p>
               </div>
@@ -206,12 +209,12 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             <button
               type="button"
               onClick={() => setCurrentRoute('risk')}
-              className="p-5 bg-white rounded-2xl border border-amber-200/80 shadow-xs hover:shadow-md hover:border-amber-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
+              className="p-5 bg-white rounded-2xl border border-amber-200/80 shadow-xs hover:shadow-md hover:border-amber-400 active:scale-98 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-w-0"
             >
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
                 <ShieldAlert className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">4. Risk Self-Check</h3>
                 <p className="text-xs text-slate-500 mt-1">Review Rotterdam criteria items for physician discussion.</p>
               </div>
@@ -225,27 +228,27 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
       )}
 
       {/* Primary 4 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
         {/* Card 1: Cycle Status */}
         <button
           type="button"
           onClick={() => setCurrentRoute('cycle')}
-          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover active:scale-98 cursor-pointer space-y-4 w-full min-w-0"
         >
-          <div className="flex justify-between items-start">
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
+          <div className="flex justify-between items-start gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
               <CalendarDays className="w-5 h-5" aria-hidden="true" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 px-2.5 py-0.5 rounded-full bg-teal-50">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 px-2.5 py-0.5 rounded-full bg-teal-50 shrink-0">
               Cycle Status
             </span>
           </div>
 
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900">
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
               {cycleDay ? `Day ${cycleDay}` : 'Not Logged'}
             </div>
-            <div className="text-xs font-semibold text-teal-700 mt-0.5">
+            <div className="text-xs font-semibold text-teal-700 mt-0.5 truncate">
               {cyclePhase}
             </div>
           </div>
@@ -259,7 +262,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
 
           <p className="text-xs text-slate-500">
             {nextDays !== null
-              ? <>Estimated next period in <strong className="text-slate-700">~{nextDays} days</strong></>
+              ? <>Estimated next period in <strong className="text-slate-700 tabular-nums">~{nextDays} days</strong></>
               : 'Tap to log your period start date'}
           </p>
         </button>
@@ -268,34 +271,34 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
         <button
           type="button"
           onClick={() => setCurrentRoute('lifestyle')}
-          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover active:scale-98 cursor-pointer space-y-4 w-full min-w-0"
         >
-          <div className="flex justify-between items-start">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+          <div className="flex justify-between items-start gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
               <Heart className="w-5 h-5" aria-hidden="true" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 px-2.5 py-0.5 rounded-full bg-emerald-50">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 px-2.5 py-0.5 rounded-full bg-emerald-50 shrink-0">
               Lifestyle
             </span>
           </div>
 
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900">
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
               {sleepHours !== null ? `${sleepHours} hrs` : 'No Log Yet'}
             </div>
-            <div className="text-xs font-semibold text-emerald-700 mt-0.5">
+            <div className="text-xs font-semibold text-emerald-700 mt-0.5 truncate">
               {sleepHours !== null ? 'Latest Sleep Duration' : 'Awaiting Sleep Log'}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs pt-1 text-slate-600">
-            <div className="bg-slate-50 p-2 rounded-xl">
+            <div className="bg-slate-50 p-2 rounded-xl min-w-0">
               <span className="text-slate-400 block text-[11px]">Steps</span>
-              <strong className="tabular-nums">{stepsCount ?? '—'}</strong>
+              <strong className="tabular-nums truncate block">{stepsCount ?? '—'}</strong>
             </div>
-            <div className="bg-slate-50 p-2 rounded-xl">
+            <div className="bg-slate-50 p-2 rounded-xl min-w-0">
               <span className="text-slate-400 block text-[11px]">Water</span>
-              <strong className="tabular-nums">{waterLiters !== null ? `${waterLiters}L` : '—'}</strong>
+              <strong className="tabular-nums truncate block">{waterLiters !== null ? `${waterLiters}L` : '—'}</strong>
             </div>
           </div>
         </button>
@@ -304,22 +307,22 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
         <button
           type="button"
           onClick={() => setCurrentRoute('symptoms')}
-          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover active:scale-98 cursor-pointer space-y-4 w-full min-w-0"
         >
-          <div className="flex justify-between items-start">
-            <div className="w-10 h-10 rounded-2xl bg-roseTint-100 text-rose-700 flex items-center justify-center">
+          <div className="flex justify-between items-start gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-roseTint-100 text-rose-700 flex items-center justify-center shrink-0">
               <Activity className="w-5 h-5" aria-hidden="true" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700 px-2.5 py-0.5 rounded-full bg-roseTint-100">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700 px-2.5 py-0.5 rounded-full bg-roseTint-100 shrink-0">
               Symptoms
             </span>
           </div>
 
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900">
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
               {symptomsList.length > 0 ? `${symptomsList.length} Logged` : '0 Logged'}
             </div>
-            <div className="text-xs font-semibold text-slate-500 mt-0.5">
+            <div className="text-xs font-semibold text-slate-500 mt-0.5 truncate">
               {symptomsList.length > 0 ? 'Latest active signals' : 'No active symptoms logged'}
             </div>
           </div>
@@ -343,36 +346,36 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
         <button
           type="button"
           onClick={() => setCurrentRoute('risk')}
-          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover active:scale-98 cursor-pointer space-y-4 w-full min-w-0"
         >
-          <div className="flex justify-between items-start">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center">
+          <div className="flex justify-between items-start gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
               <ShieldAlert className="w-5 h-5" aria-hidden="true" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 px-2.5 py-0.5 rounded-full bg-amber-50">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 px-2.5 py-0.5 rounded-full bg-amber-50 shrink-0">
               Risk Check
             </span>
           </div>
 
-          <div>
-            <div className="text-2xl font-extrabold text-slate-900">
+          <div className="min-w-0">
+            <div className="text-2xl font-extrabold text-slate-900 tabular-nums">
               {riskScore !== null ? `${riskScore}%` : 'Pending'}
             </div>
-            <div className="text-xs font-semibold text-amber-700 mt-0.5">
+            <div className="text-xs font-semibold text-amber-700 mt-0.5 truncate">
               {riskLevel}
             </div>
           </div>
 
-          <div className="p-2 bg-amber-50/70 rounded-xl text-[11px] text-amber-900 leading-tight">
+          <div className="p-2 bg-amber-50/70 rounded-xl text-[11px] text-amber-900 leading-tight break-words">
             <strong>Screening:</strong> {phenotypeText}
           </div>
         </button>
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8">
         {/* Left 8 Cols: Summary Insights & Phase Guidance */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="xl:col-span-8 space-y-6 min-w-0">
           <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
             <div className="flex flex-wrap justify-between items-center gap-3">
               <div className="flex items-center gap-2.5">
@@ -470,7 +473,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
         </div>
 
         {/* Right 4 Cols: Module Navigation */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="xl:col-span-4 space-y-6 min-w-0">
           <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
               Module Directory
@@ -490,7 +493,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
                     key={item.id}
                     type="button"
                     onClick={() => setCurrentRoute(item.id)}
-                    className="w-full min-h-[52px] p-3 rounded-2xl border border-slate-100 hover:border-teal-200 bg-slate-50/50 hover:bg-teal-50/30 flex items-center justify-between transition-all text-left group cursor-pointer"
+                    className="w-full min-h-[52px] p-3 rounded-2xl border border-slate-100 hover:border-teal-200 bg-slate-50/50 hover:bg-teal-50/30 active:scale-98 flex items-center justify-between transition-all text-left group cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className={`w-9 h-9 rounded-xl ${item.color} flex items-center justify-center shrink-0`}>
@@ -513,6 +516,6 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

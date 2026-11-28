@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { api, toLocalIso } from '../services/api';
 import StickyActionBar from '../components/StickyActionBar';
+import PageContainer from '../components/PageContainer';
 
 const LIFESTYLE_DRAFT_KEY = 'pcos_lifestyle_draft';
 
@@ -133,20 +134,22 @@ export default function LifestyleTrackerPage({ onShowToast }) {
 
   if (loading && pastLogs.length === 0) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-52 bg-white rounded-3xl border border-slate-200/80" />)}
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map((i) => <div key={i} className="h-52 bg-white rounded-3xl border border-slate-200/80" />)}
+          </div>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer>
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
-        <div>
+        <div className="min-w-0">
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 px-3 py-1 bg-emerald-50 rounded-full border border-emerald-100">
             Daily Habits &amp; Nutrition
           </span>
@@ -175,7 +178,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
             onClick={handleSave}
             disabled={isSaving}
             aria-busy={isSaving}
-            className="flex-1 sm:flex-none femora-btn-primary px-6"
+            className="hidden xl:inline-flex femora-btn-primary px-6"
           >
             {isSaving ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -206,9 +209,9 @@ export default function LifestyleTrackerPage({ onShowToast }) {
 
       {/* Primary 4 Habit Cards */}
       <form onSubmit={handleSave} className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
           {/* Sleep */}
-          <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+          <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
             <div className="flex justify-between items-center">
               <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
                 <Moon className="w-5 h-5" aria-hidden="true" />
@@ -393,7 +396,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
             <h2>Nutrition &amp; Daily Context</h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
             <div>
               <label htmlFor="life-diet-type" className="text-xs font-bold text-slate-600 block mb-1">
                 Dietary Pattern
@@ -477,8 +480,8 @@ export default function LifestyleTrackerPage({ onShowToast }) {
       </form>
 
       {/* Progress Visualization + Historical Records */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-        <div className="lg:col-span-6 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8">
+        <div className="xl:col-span-6 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
           <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
             Recent 7-Log Sleep &amp; Hydration Progress
           </h2>
@@ -486,18 +489,18 @@ export default function LifestyleTrackerPage({ onShowToast }) {
             <div className="space-y-3">
               {recent7.map((item) => (
                 <div key={item.id || item.log_date} className="space-y-1.5 text-xs">
-                  <div className="flex justify-between font-semibold text-slate-700">
+                  <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-semibold text-slate-700 min-w-0">
                     <span>{item.log_date}</span>
-                    <span>{item.sleep_hours}h sleep | {item.water_liters}L water | Stress {item.stress_level}/10</span>
+                    <span className="tabular-nums">{item.sleep_hours}h sleep | {item.water_liters}L water | Stress {item.stress_level}/10</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="min-w-0 h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-indigo-500 rounded-full"
                         style={{ width: `${Math.min(100, ((item.sleep_hours || 0) / 10) * 100)}%` }}
                       />
                     </div>
-                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="min-w-0 h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-cyan-500 rounded-full"
                         style={{ width: `${Math.min(100, ((item.water_liters || 0) / 3) * 100)}%` }}
@@ -514,11 +517,11 @@ export default function LifestyleTrackerPage({ onShowToast }) {
           )}
         </div>
 
-        <div className="lg:col-span-6 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="xl:col-span-6 bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
           <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
             Recorded Lifestyle History ({pastLogs.length})
           </h2>
-          <div className="space-y-2 max-h-72 overflow-y-auto pr-1 text-xs">
+          <div className="space-y-2 max-h-[min(18rem,60dvh)] overflow-y-auto pr-1 text-xs">
             {pastLogs.length > 0 ? (
               [...pastLogs].reverse().map((item) => (
                 <div key={item.id || item.log_date} className="p-3 bg-slate-50 rounded-xl flex justify-between items-center gap-2">
@@ -572,20 +575,20 @@ export default function LifestyleTrackerPage({ onShowToast }) {
         <h2 className="text-lg font-bold text-slate-900">
           Practical Daily Routine Reference
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-          <div className="p-5 rounded-2xl bg-teal-50/60 border border-teal-100 space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+          <div className="p-5 rounded-2xl bg-teal-50/60 border border-teal-100 space-y-2 min-w-0">
             <h3 className="text-xs font-bold text-teal-800 uppercase tracking-wider">Morning Hydration &amp; Light</h3>
             <p className="text-xs text-slate-700 leading-relaxed">
               Starting the day with water and natural morning light supports circadian rhythm regularity alongside balanced meals.
             </p>
           </div>
-          <div className="p-5 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-2">
+          <div className="p-5 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-2 min-w-0">
             <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wider">Fiber &amp; Protein First</h3>
             <p className="text-xs text-slate-700 leading-relaxed">
               Eating non-starchy vegetables and protein prior to refined carbohydrates can help reduce post-meal glucose spikes.
             </p>
           </div>
-          <div className="p-5 rounded-2xl bg-indigo-50/60 border border-indigo-100 space-y-2">
+          <div className="p-5 rounded-2xl bg-indigo-50/60 border border-indigo-100 space-y-2 min-w-0 md:col-span-2 xl:col-span-1">
             <h3 className="text-xs font-bold text-indigo-800 uppercase tracking-wider">Consistent Low-Impact Movement</h3>
             <p className="text-xs text-slate-700 leading-relaxed">
               Regular resistance training and post-meal walking support insulin sensitivity without excessive physical stress.
@@ -593,6 +596,6 @@ export default function LifestyleTrackerPage({ onShowToast }) {
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

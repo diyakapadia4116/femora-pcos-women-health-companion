@@ -25,6 +25,8 @@ import {
   Info
 } from 'lucide-react';
 import { api } from '../services/api';
+import PageContainer from '../components/PageContainer';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 ChartJS.register(
   CategoryScale,
@@ -41,6 +43,7 @@ export default function AnalyticsPage({ setCurrentRoute }) {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const isSm = useMediaQuery('(max-width: 639px)');
 
   const loadAnalytics = useCallback(async () => {
     try {
@@ -62,19 +65,21 @@ export default function AnalyticsPage({ setCurrentRoute }) {
 
   if (loading && !analytics) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />)}
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
+          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map((i) => <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />)}
+          </div>
+          <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
         </div>
-        <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
-      </div>
+      </PageContainer>
     );
   }
 
   if (errorMsg && !analytics) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
+      <PageContainer width="4xl">
         <div className="bg-white p-8 rounded-3xl border border-rose-200 text-center space-y-4">
           <AlertCircle className="w-10 h-10 text-rose-600 mx-auto" aria-hidden="true" />
           <h2 className="text-lg font-bold text-slate-900">Could not load analytics</h2>
@@ -84,7 +89,7 @@ export default function AnalyticsPage({ setCurrentRoute }) {
             <span>Retry</span>
           </button>
         </div>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -196,19 +201,36 @@ export default function AnalyticsPage({ setCurrentRoute }) {
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    resizeDelay: 100,
+    interaction: {
+      mode: 'index',
+      intersect: false,
+    },
     plugins: {
       legend: {
-        position: 'top',
-        labels: { boxWidth: 12, font: { size: 11 } }
+        position: isSm ? 'bottom' : 'top',
+        labels: { boxWidth: 12, font: { size: 12 } }
       }
     },
     scales: {
-      y: { beginAtZero: true }
+      x: {
+        ticks: {
+          autoSkip: true,
+          maxTicksLimit: isSm ? 5 : 8,
+          maxRotation: 0,
+        }
+      },
+      y: {
+        beginAtZero: true,
+        ticks: {
+          maxTicksLimit: isSm ? 5 : 8,
+        }
+      }
     }
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer>
       {/* Header */}
       <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-1">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-700 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
@@ -255,35 +277,35 @@ export default function AnalyticsPage({ setCurrentRoute }) {
       ) : (
         <>
           {/* Summary Stats Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs min-w-0">
               <div className="text-xs font-bold text-slate-500 uppercase">Wellness Score</div>
-              <div className="text-2xl font-extrabold text-teal-800 mt-1">
+              <div className="text-2xl font-extrabold text-teal-800 mt-1 tabular-nums">
                 {analytics.lifestyle?.has_data ? `${analytics.lifestyle.wellness_score} / 100` : 'No Logs'}
               </div>
               <p className="text-[11px] text-slate-500 mt-1">Composite of sleep, water, stress &amp; activity</p>
             </div>
-            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs min-w-0">
               <div className="text-xs font-bold text-slate-500 uppercase">Avg Symptom Severity</div>
-              <div className="text-2xl font-extrabold text-rose-700 mt-1">
+              <div className="text-2xl font-extrabold text-rose-700 mt-1 tabular-nums">
                 {analytics.has_symptoms ? `${analytics.symptoms.average_severity} / 10` : 'No Logs'}
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
                 {analytics.has_symptoms ? `Overall level: ${analytics.symptoms.severity_level}` : 'Log symptoms to compute'}
               </p>
             </div>
-            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs min-w-0">
               <div className="text-xs font-bold text-slate-500 uppercase">Cycle Regularity Score</div>
-              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
                 {analytics.has_cycles ? `${analytics.cycle.regularity_score} / 100` : 'No Logs'}
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
                 {analytics.has_cycles ? `Std variance: ${analytics.cycle.cycle_variance} days` : 'Log cycle history'}
               </p>
             </div>
-            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs min-w-0">
               <div className="text-xs font-bold text-slate-500 uppercase">Paired Days Analyzed</div>
-              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
                 {analytics.lifestyle?.paired_days ?? 0} days
               </div>
               <p className="text-[11px] text-slate-500 mt-1">Overlapping lifestyle + symptom log dates</p>
@@ -291,16 +313,44 @@ export default function AnalyticsPage({ setCurrentRoute }) {
           </div>
 
           {/* Interactive Charts Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
-            <div className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8">
+            <div className="xl:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Symptom Severity Trends</h2>
                 <p className="text-xs text-slate-500">Bloating, fatigue, and acne scores over recent logged dates (0-10)</p>
               </div>
               {symptomTrends.length > 0 ? (
-                <div className="h-64 sm:h-72 w-full">
-                  <Line data={symptomChartData} options={{ ...chartOptions, scales: { y: { min: 0, max: 10 } } }} />
-                </div>
+                <>
+                  <div
+                    role="img"
+                    aria-label="Line chart of bloating, fatigue, and acne symptom severity scores over recent logged dates"
+                    className="relative h-64 sm:h-72 w-full"
+                  >
+                    <Line
+                      data={symptomChartData}
+                      options={{
+                        ...chartOptions,
+                        scales: {
+                          ...chartOptions.scales,
+                          y: { ...chartOptions.scales.y, min: 0, max: 10 },
+                        },
+                      }}
+                    />
+                  </div>
+                  <table className="sr-only">
+                    <caption>Symptom Severity Trends Data</caption>
+                    <thead>
+                      <tr><th>Date</th><th>Bloating</th><th>Fatigue</th><th>Acne</th></tr>
+                    </thead>
+                    <tbody>
+                      {symptomTrends.map((t, i) => (
+                        <tr key={i}>
+                          <td>{t.date}</td><td>{t.bloating}</td><td>{t.fatigue}</td><td>{t.acne}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               ) : (
                 <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
                   No symptom entries logged yet.
@@ -308,15 +358,34 @@ export default function AnalyticsPage({ setCurrentRoute }) {
               )}
             </div>
 
-            <div className="lg:col-span-5 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+            <div className="xl:col-span-5 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 min-w-0">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Recent Daily Habits</h2>
                 <p className="text-xs text-slate-500">Sleep (hrs), hydration (L), and stress (1-10)</p>
               </div>
               {lifestyleTrends.length > 0 ? (
-                <div className="h-64 sm:h-72 w-full">
-                  <Bar data={lifestyleChartData} options={chartOptions} />
-                </div>
+                <>
+                  <div
+                    role="img"
+                    aria-label="Bar chart of recent daily sleep hours, hydration in liters, and stress scores"
+                    className="relative h-64 sm:h-72 w-full"
+                  >
+                    <Bar data={lifestyleChartData} options={chartOptions} />
+                  </div>
+                  <table className="sr-only">
+                    <caption>Recent Daily Habits Data</caption>
+                    <thead>
+                      <tr><th>Date</th><th>Sleep (hrs)</th><th>Water (L)</th><th>Stress (1-10)</th></tr>
+                    </thead>
+                    <tbody>
+                      {lifestyleTrends.map((l, i) => (
+                        <tr key={i}>
+                          <td>{l.day || l.date}</td><td>{l.sleep}</td><td>{l.water}</td><td>{l.stress}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               ) : (
                 <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
                   No lifestyle logs recorded yet.
@@ -329,15 +398,32 @@ export default function AnalyticsPage({ setCurrentRoute }) {
           {cycleHistory.length > 0 && (
             <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
               <div className="flex items-center gap-2">
-                <CalendarDays className="w-5 h-5 text-rose-600" aria-hidden="true" />
+                <CalendarDays className="w-5 h-5 text-rose-600 shrink-0" aria-hidden="true" />
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">Historical Cycle Length Comparison</h2>
                   <p className="text-xs text-slate-500">Recorded cycle durations in days across logged periods</p>
                 </div>
               </div>
-              <div className="h-56 w-full">
+              <div
+                role="img"
+                aria-label="Bar chart of recorded menstrual cycle lengths in days across logged periods"
+                className="relative h-56 w-full"
+              >
                 <Bar data={cycleChartData} options={chartOptions} />
               </div>
+              <table className="sr-only">
+                <caption>Historical Cycle Length Comparison Data</caption>
+                <thead>
+                  <tr><th>Period Start</th><th>Cycle Length (days)</th></tr>
+                </thead>
+                <tbody>
+                  {cycleHistory.map((c, i) => (
+                    <tr key={i}>
+                      <td>{c.start_date}</td><td>{c.cycle_length || 28}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
@@ -346,12 +432,12 @@ export default function AnalyticsPage({ setCurrentRoute }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-slate-800">Statistical Habit-Symptom Correlations</h2>
               <span className="text-xs text-slate-500 inline-flex items-center gap-1">
-                <Info className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
+                <Info className="w-3.5 h-3.5 text-teal-700 shrink-0" aria-hidden="true" />
                 Pearson r requires at least 3 paired days with variation
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
               {correlationCards.map((card) => {
                 const Icon = card.icon;
                 const d = card.data || {};
@@ -360,7 +446,7 @@ export default function AnalyticsPage({ setCurrentRoute }) {
                 const barPct = insufficient ? 0 : Math.min(100, Math.round(Math.abs(coef) * 100));
 
                 return (
-                  <div key={card.key} className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-3 flex flex-col justify-between">
+                  <div key={card.key} className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-3 flex flex-col justify-between min-w-0">
                     <div className="space-y-3">
                       <div className="flex justify-between items-center gap-2">
                         <div className={`w-9 h-9 rounded-xl ${card.color} flex items-center justify-center shrink-0`}>
@@ -401,6 +487,6 @@ export default function AnalyticsPage({ setCurrentRoute }) {
           )}
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Sparkles,
   ChevronLeft,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { api, parseLocalIso, toLocalIso } from '../services/api';
 import StickyActionBar from '../components/StickyActionBar';
+import PageContainer from '../components/PageContainer';
 
 export default function CycleTrackerPage({ onShowToast }) {
   const [cycleData, setCycleData] = useState(null);
@@ -27,6 +28,11 @@ export default function CycleTrackerPage({ onShowToast }) {
   const [selectedDayInfo, setSelectedDayInfo] = useState(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  const inspectorRef = useRef(null);
+  const inspectorHeadingRef = useRef(null);
+  const logFormRef = useRef(null);
+  const startDateInputRef = useRef(null);
 
   const [viewDate, setViewDate] = useState(() => new Date());
 
@@ -57,6 +63,13 @@ export default function CycleTrackerPage({ onShowToast }) {
     loadCycleData();
   }, [loadCycleData]);
 
+  const focusLogForm = () => {
+    window.requestAnimationFrame(() => {
+      logFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      startDateInputRef.current?.focus({ preventScroll: true });
+    });
+  };
+
   const handleStartNewLog = (prefillDate = null) => {
     setEditingId(null);
     setConfirmDeleteId(null);
@@ -73,6 +86,7 @@ export default function CycleTrackerPage({ onShowToast }) {
       const d = parseLocalIso(prefillDate);
       if (d) setViewDate(new Date(d.getFullYear(), d.getMonth(), 1));
     }
+    focusLogForm();
   };
 
   const handleStartEditLog = (log) => {
@@ -89,6 +103,7 @@ export default function CycleTrackerPage({ onShowToast }) {
     setShowLogForm(true);
     const d = parseLocalIso(log.start_date);
     if (d) setViewDate(new Date(d.getFullYear(), d.getMonth(), 1));
+    focusLogForm();
   };
 
   const handleSaveCycle = async (e) => {
@@ -268,24 +283,32 @@ export default function CycleTrackerPage({ onShowToast }) {
       formatted: d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }),
       status: info || { type: 'normal' }
     });
+    if (window.innerWidth < 1280) {
+      window.requestAnimationFrame(() => {
+        inspectorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        inspectorHeadingRef.current?.focus({ preventScroll: true });
+      });
+    }
   };
 
   if (loading && !cycleData) {
     return (
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
-        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <PageContainer className="animate-pulse">
+        <div aria-busy="true" className="space-y-6">
           <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
-          <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+            <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+            <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+          </div>
+          <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
         </div>
-        <div className="h-96 bg-white rounded-3xl border border-slate-200/80" />
-      </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
+    <PageContainer>
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
         <div>
@@ -338,7 +361,7 @@ export default function CycleTrackerPage({ onShowToast }) {
 
       {/* In-Page Period Logger / Editor Form */}
       {showLogForm && (
-        <form onSubmit={handleSaveCycle} className="bg-white p-5 sm:p-8 rounded-3xl border-2 border-teal-500/80 shadow-xl space-y-6 animate-fadeIn">
+        <form ref={logFormRef} onSubmit={handleSaveCycle} className="bg-white p-5 sm:p-8 rounded-3xl border-2 border-teal-500/80 shadow-xl space-y-6 animate-fadeIn">
           <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="p-2 bg-teal-50 text-teal-700 rounded-xl shrink-0">
@@ -361,12 +384,13 @@ export default function CycleTrackerPage({ onShowToast }) {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div>
               <label htmlFor="cycle-start-date" className="femora-label normal-case tracking-normal">
                 Period Start Date <span className="text-rose-500">*</span>
               </label>
               <input
+                ref={startDateInputRef}
                 id="cycle-start-date"
                 type="date"
                 required
@@ -550,9 +574,9 @@ export default function CycleTrackerPage({ onShowToast }) {
       </div>
 
       {/* Main Interactive Calendar + History */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8">
         {/* Left 7 Cols: Calendar */}
-        <div className="lg:col-span-7 bg-white p-4 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
+        <div className="xl:col-span-7 bg-white p-3 sm:p-6 xl:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-5 min-w-0">
           <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-rose-50 text-rose-600 rounded-2xl shrink-0">
@@ -687,13 +711,17 @@ export default function CycleTrackerPage({ onShowToast }) {
 
           {/* Selected Day Inspector */}
           {selectedDayInfo && (
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-fadeIn">
+            <div ref={inspectorRef} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 animate-fadeIn">
               <div className="flex justify-between items-start gap-2">
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <div className="min-w-0">
+                  <h3
+                    ref={inspectorHeadingRef}
+                    tabIndex={-1}
+                    className="text-xs font-bold uppercase tracking-wider text-slate-500 outline-none"
+                  >
                     Selected Date
                   </h3>
-                  <div className="text-sm font-extrabold text-slate-900 mt-0.5">
+                  <div className="text-sm font-extrabold text-slate-900 mt-0.5 break-words">
                     {selectedDayInfo.formatted}
                   </div>
                 </div>
@@ -758,25 +786,33 @@ export default function CycleTrackerPage({ onShowToast }) {
             </div>
           )}
 
-          {/* Legend */}
-          <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-slate-100 text-xs">
+          {/* Persistent Legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-slate-100 text-xs">
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md bg-pink-100 border border-pink-300" aria-hidden="true" />
+              <span className="w-4 h-4 rounded-md bg-pink-100 border border-pink-300 inline-flex items-center justify-center" aria-hidden="true">
+                <span className="sm:hidden w-1.5 h-1.5 rounded-full bg-pink-600" />
+              </span>
               <span className="text-slate-700 font-semibold">Logged Period</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md bg-pink-50 border border-dashed border-pink-300" aria-hidden="true" />
+              <span className="w-4 h-4 rounded-md bg-pink-50 border border-dashed border-pink-300 inline-flex items-center justify-center" aria-hidden="true">
+                <span className="sm:hidden w-1.5 h-1.5 rounded-full border border-pink-500 bg-pink-200" />
+              </span>
               <span className="text-slate-700 font-semibold">Estimated Period</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-md border-2 border-teal-600 bg-teal-50" aria-hidden="true" />
+              <span className="w-4 h-4 rounded-md border-2 border-teal-600 bg-teal-50 inline-flex items-center justify-center" aria-hidden="true" />
               <span className="text-slate-700 font-semibold">Today</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded-md border-2 border-slate-900 bg-white inline-flex items-center justify-center" aria-hidden="true" />
+              <span className="text-slate-700 font-semibold">Selected</span>
             </div>
           </div>
         </div>
 
         {/* Right 5 Cols: Phases & Period History */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="xl:col-span-5 space-y-6 min-w-0">
           <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
             <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-teal-700" aria-hidden="true" />
@@ -948,6 +984,6 @@ export default function CycleTrackerPage({ onShowToast }) {
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }
