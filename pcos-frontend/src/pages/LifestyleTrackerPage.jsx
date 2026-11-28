@@ -52,14 +52,14 @@ export default function LifestyleTrackerPage({ onShowToast }) {
         if (!hasDraft) {
           const latest = logs[logs.length - 1];
           setLifestyle({
-            sleep_hours: latest.sleep_hours || 7.0,
+            sleep_hours: latest.sleep_hours ?? 7.0,
             sleep_quality: latest.sleep_quality || 'Good',
-            exercise_type: latest.exercise_type || 'Strength Training',
-            exercise_minutes: latest.exercise_minutes || 30,
+            exercise_type: latest.exercise_type || latest.activity_type || 'Strength Training',
+            exercise_minutes: latest.exercise_minutes ?? latest.activity_minutes ?? 30,
             diet_type: latest.diet_type || 'Low-GI & Anti-inflammatory',
-            water_liters: latest.water_liters || 1.5,
-            stress_level: latest.stress_level || 3,
-            steps_count: latest.steps_count || 5000
+            water_liters: latest.water_liters ?? 1.5,
+            stress_level: latest.stress_level ?? 3,
+            steps_count: latest.steps_count ?? 5000
           });
         }
       }

@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare } from 'lucide-react';
+import { api } from '../services/api';
 
 export default function ContactPage({ onShowToast }) {
-  const [form, setForm] = useState({ name: '', email: '', subject: 'Project Feedback', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', subject: 'Clinical Inquiry', message: '' });
   const [isSending, setIsSending] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSending(true);
-    setTimeout(() => {
+    try {
+      const res = await api.submitContact(form);
+      onShowToast(res?.message || 'Thank you! Your message has been sent to the engineering team.');
+      setForm({ name: '', email: '', subject: 'Clinical Inquiry', message: '' });
+    } catch (err) {
+      onShowToast(err.message || 'Could not send message. Please try again later.');
+    } finally {
       setIsSending(false);
-      onShowToast('Thank you! Your message has been sent to the engineering team.');
-      setForm({ name: '', email: '', subject: 'Project Feedback', message: '' });
-    }, 600);
+    }
   };
 
   return (

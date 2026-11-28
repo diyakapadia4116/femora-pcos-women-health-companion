@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   ShieldAlert, 
   CheckCircle2, 
@@ -224,7 +224,13 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
                     <div className="w-full bg-teal-950/60 h-2 rounded-full overflow-hidden">
                       <div
                         className="bg-amber-400 h-full rounded-full transition-all duration-500"
-                        style={{ width: result.sub_risks.insulin_resistance === "High" ? "85%" : result.sub_risks.insulin_resistance === "Moderate" ? "50%" : "20%" }}
+                        style={{
+                          width: (result.sub_risks.insulin_resistance || "").includes("Elevated") || result.sub_risks.insulin_resistance === "High"
+                            ? "85%"
+                            : (result.sub_risks.insulin_resistance || "").includes("Moderate")
+                              ? "50%"
+                              : "20%"
+                        }}
                       ></div>
                     </div>
                     <p className="text-[11px] text-teal-200">How well your body handles sugar and carbs</p>
@@ -238,7 +244,13 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
                     <div className="w-full bg-teal-950/60 h-2 rounded-full overflow-hidden">
                       <div
                         className="bg-emerald-400 h-full rounded-full transition-all duration-500"
-                        style={{ width: result.sub_risks.metabolic_syndrome === "High" ? "80%" : result.sub_risks.metabolic_syndrome === "Moderate" ? "45%" : "15%" }}
+                        style={{
+                          width: (result.sub_risks.metabolic_syndrome || "").includes("Elevated") || result.sub_risks.metabolic_syndrome === "High"
+                            ? "80%"
+                            : (result.sub_risks.metabolic_syndrome || "").includes("Moderate")
+                              ? "45%"
+                              : "15%"
+                        }}
                       ></div>
                     </div>
                     <p className="text-[11px] text-teal-200">A general check of things like weight, blood pressure, and energy levels</p>

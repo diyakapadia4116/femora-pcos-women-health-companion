@@ -187,15 +187,15 @@ export default function ReportsPage({ user, onShowToast }) {
           {report?.lifestyle_summary ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { icon: Moon, label: "Average Sleep", value: report.lifestyle_summary.avg_sleep ? `${report.lifestyle_summary.avg_sleep} hrs/night` : "Not enough data", color: "indigo" },
-                { icon: Zap, label: "Average Stress", value: report.lifestyle_summary.avg_stress ? `${report.lifestyle_summary.avg_stress}/10` : "Not enough data", color: "amber" },
-                { icon: Droplet, label: "Average Water", value: report.lifestyle_summary.avg_water ? `${report.lifestyle_summary.avg_water}L/day` : "Not enough data", color: "sky" },
-                { icon: Activity, label: "Exercise Days", value: report.lifestyle_summary.exercise_days ? `${report.lifestyle_summary.exercise_days} days logged` : "Not enough data", color: "emerald" },
+                { icon: Moon, label: "Average Sleep", value: report.lifestyle_summary.avg_sleep ? `${report.lifestyle_summary.avg_sleep} hrs/night` : "Not enough data", cardClass: "bg-indigo-50/60 border-indigo-100", iconClass: "text-indigo-600" },
+                { icon: Zap, label: "Average Stress", value: report.lifestyle_summary.avg_stress ? `${report.lifestyle_summary.avg_stress}/10` : "Not enough data", cardClass: "bg-amber-50/60 border-amber-100", iconClass: "text-amber-600" },
+                { icon: Droplet, label: "Average Water", value: report.lifestyle_summary.avg_water ? `${report.lifestyle_summary.avg_water}L/day` : "Not enough data", cardClass: "bg-sky-50/60 border-sky-100", iconClass: "text-sky-600" },
+                { icon: Activity, label: "Exercise Days", value: report.lifestyle_summary.exercise_days ? `${report.lifestyle_summary.exercise_days} days logged` : "Not enough data", cardClass: "bg-emerald-50/60 border-emerald-100", iconClass: "text-emerald-600" },
               ].map((item, i) => {
                 const Icon = item.icon;
                 return (
-                  <div key={i} className={`p-4 rounded-2xl bg-${item.color}-50/60 border border-${item.color}-100 space-y-1`}>
-                    <Icon className={`w-4 h-4 text-${item.color}-600`} />
+                  <div key={i} className={`p-4 rounded-2xl border space-y-1 ${item.cardClass}`}>
+                    <Icon className={`w-4 h-4 ${item.iconClass}`} />
                     <span className="text-[11px] text-slate-500 font-medium block">{item.label}</span>
                     <strong className="text-sm text-slate-900">{item.value}</strong>
                   </div>

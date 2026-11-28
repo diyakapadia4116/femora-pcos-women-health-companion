@@ -141,7 +141,6 @@ export default function App() {
             <AppHeader
               user={user}
               onOpenQuickLog={() => setIsQuickLogOpen(true)}
-              phase="Follicular Phase (Day 14)"
             />
 
             <main className="flex-1 pb-16">
