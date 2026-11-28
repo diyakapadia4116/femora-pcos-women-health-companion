@@ -731,7 +731,9 @@ export async function generateFemoraPdfReport(reportData, options = {}) {
       body: [
         [
           { content: 'Current Cycle Day / Phase', styles: { fontStyle: 'bold', fillColor: THEME.roseSoft } },
-          `Day ${cycleA.current_cycle_day} — ${cycleA.current_phase}`,
+          cycleA.current_cycle_day > 0
+            ? `Day ${cycleA.current_cycle_day} — ${cycleA.current_phase}`
+            : cycleA.current_phase,
           { content: 'Regularity & Variance', styles: { fontStyle: 'bold', fillColor: THEME.roseSoft } },
           `Score ${cycleA.regularity_score}/100  (SD: ${cycleA.cycle_variance} days)`,
         ],
