@@ -365,12 +365,16 @@ export const api = {
       const nextDate = parseLocalIso(data.cycle.next_predicted_start);
       const today = new Date();
       const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const daysUntilNext = nextDate
-        ? Math.max(0, Math.round((nextDate - todayStart) / 86400000))
-        : null;
+      const daysUntilNext =
+        typeof data.cycle.days_until_next === 'number'
+          ? data.cycle.days_until_next
+          : nextDate
+          ? Math.max(0, Math.round((nextDate - todayStart) / 86400000))
+          : null;
       const historyCount = data.cycle.history?.length || 1;
       cycleObj = {
         current_day: data.cycle.current_cycle_day,
+        has_started_cycle: data.cycle.has_started_cycle ?? data.cycle.current_cycle_day > 0,
         current_phase: data.cycle.current_phase,
         next_period_days: daysUntilNext,
         next_period_date: nextDate
@@ -503,8 +507,10 @@ export const api = {
 
     return {
       has_data: true,
+      has_started_cycle: analytics.has_started_cycle ?? analytics.current_cycle_day > 0,
       current_cycle_day: analytics.current_cycle_day,
       current_phase: analytics.current_phase,
+      days_until_next: analytics.days_until_next ?? null,
       phase_description: analytics.phase_description,
       predicted_cycle_length: analytics.avg_cycle_length || 28,
       avg_period_duration: analytics.avg_period_duration || 5,
