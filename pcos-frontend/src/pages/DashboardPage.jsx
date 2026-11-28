@@ -243,7 +243,12 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
             <div
               className="bg-teal-700 h-full rounded-full transition-all duration-700"
-              style={{ width: cycleDay > 0 ? `${Math.min(100, (cycleDay / 38) * 100)}%` : '0%' }}
+              style={{
+                width:
+                  cycleDay > 0
+                    ? `${Math.min(100, (cycleDay / (d?.cycle?.cycle_length || 28)) * 100)}%`
+                    : '0%',
+              }}
             />
           </div>
 

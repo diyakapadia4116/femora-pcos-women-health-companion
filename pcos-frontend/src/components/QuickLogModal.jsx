@@ -193,9 +193,14 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
                   type="number"
                   inputMode="numeric"
                   min="1"
-                  max="14"
+                  max="30"
                   value={periodDuration}
-                  onChange={(e) => setPeriodDuration(Number(e.target.value))}
+                  onChange={(e) => setPeriodDuration(e.target.value === '' ? '' : Number(e.target.value))}
+                  onBlur={() => {
+                    const n = Number(periodDuration);
+                    if (!n || n < 1) setPeriodDuration(5);
+                    else if (n > 30) setPeriodDuration(30);
+                  }}
                   className="femora-input bg-white border-rose-200 px-3 py-1.5 font-semibold"
                 />
               </div>
@@ -208,9 +213,14 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
                   type="number"
                   inputMode="numeric"
                   min="15"
-                  max="120"
+                  max="180"
                   value={cycleLength}
-                  onChange={(e) => setCycleLength(Number(e.target.value))}
+                  onChange={(e) => setCycleLength(e.target.value === '' ? '' : Number(e.target.value))}
+                  onBlur={() => {
+                    const n = Number(cycleLength);
+                    if (!n || n < 15) setCycleLength(28);
+                    else if (n > 180) setCycleLength(180);
+                  }}
                   className="femora-input bg-white border-rose-200 px-3 py-1.5 font-semibold"
                 />
               </div>

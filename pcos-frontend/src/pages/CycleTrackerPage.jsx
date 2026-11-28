@@ -74,10 +74,13 @@ export default function CycleTrackerPage({ onShowToast }) {
   const handleStartNewLog = (prefillDate = null) => {
     setEditingId(null);
     setConfirmDeleteId(null);
+    const recentEntry = cycleData?.history?.[0];
+    const defaultDuration = Number(recentEntry?.period_duration || recentEntry?.duration) || 5;
+    const defaultCycleLen = Number(recentEntry?.cycle_length || recentEntry?.length) || 28;
     setNewLog({
       start_date: prefillDate || toLocalIso(new Date()),
-      period_duration: 5,
-      cycle_length: 28,
+      period_duration: defaultDuration,
+      cycle_length: defaultCycleLen,
       flow_intensity: 'Medium',
       cervical_mucus: 'Dry / None',
       notes: ''
@@ -115,10 +118,14 @@ export default function CycleTrackerPage({ onShowToast }) {
     }
     setIsSaving(true);
     try {
+      const rawDuration = Number(newLog.period_duration);
+      const rawCycleLen = Number(newLog.cycle_length);
+      const duration = Math.max(1, Math.min(30, Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 5));
+      const cycleLen = Math.max(15, Math.min(180, Number.isFinite(rawCycleLen) && rawCycleLen > 0 ? rawCycleLen : 28));
       const payload = {
         ...newLog,
-        cycle_length: Number(newLog.cycle_length) || 28,
-        period_duration: Number(newLog.period_duration) || 5
+        cycle_length: cycleLen,
+        period_duration: duration
       };
       if (editingId) {
         await api.updateCycleLog(editingId, payload);
@@ -217,7 +224,7 @@ export default function CycleTrackerPage({ onShowToast }) {
       if (!log.start_date) return;
       const start = parseLocalIso(log.start_date);
       if (!start) return;
-      const duration = Number(log.period_duration || log.duration) || 5;
+      const duration = Math.max(1, Math.min(30, Number(log.period_duration || log.duration) || 5));
       for (let i = 0; i < duration; i++) {
         const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
         const iso = toLocalIso(d);
@@ -240,11 +247,10 @@ export default function CycleTrackerPage({ onShowToast }) {
       const sorted = [...validLogs].sort((a, b) => parseLocalIso(b.start_date) - parseLocalIso(a.start_date));
       const latest = sorted[0];
       const latestStart = parseLocalIso(latest.start_date);
-      const lengths = validLogs.map((l) => Number(l.cycle_length || l.length)).filter((n) => n > 0);
-      const cycleLen = lengths.length > 0
-        ? Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length)
-        : 28;
-      const duration = Number(latest.period_duration || latest.duration) || 5;
+      const rawLen = Number(latest.cycle_length || latest.length);
+      const rawDur = Number(latest.period_duration || latest.duration);
+      const cycleLen = Math.max(15, Math.min(180, Number.isFinite(rawLen) && rawLen > 0 ? rawLen : 28));
+      const duration = Math.max(1, Math.min(30, Number.isFinite(rawDur) && rawDur > 0 ? rawDur : 5));
 
       for (let cycleNum = 1; cycleNum <= 10; cycleNum++) {
         const futureStart = new Date(
@@ -409,7 +415,17 @@ export default function CycleTrackerPage({ onShowToast }) {
                 min="1"
                 max="30"
                 value={newLog.period_duration}
-                onChange={(e) => setNewLog({ ...newLog, period_duration: Number(e.target.value) })}
+                onChange={(e) =>
+                  setNewLog({
+                    ...newLog,
+                    period_duration: e.target.value === '' ? '' : Number(e.target.value),
+                  })
+                }
+                onBlur={() => {
+                  const n = Number(newLog.period_duration);
+                  if (!n || n < 1) setNewLog((prev) => ({ ...prev, period_duration: 5 }));
+                  else if (n > 30) setNewLog((prev) => ({ ...prev, period_duration: 30 }));
+                }}
                 className="femora-input font-semibold"
               />
             </div>
@@ -426,7 +442,17 @@ export default function CycleTrackerPage({ onShowToast }) {
                 min="15"
                 max="180"
                 value={newLog.cycle_length}
-                onChange={(e) => setNewLog({ ...newLog, cycle_length: Number(e.target.value) })}
+                onChange={(e) =>
+                  setNewLog({
+                    ...newLog,
+                    cycle_length: e.target.value === '' ? '' : Number(e.target.value),
+                  })
+                }
+                onBlur={() => {
+                  const n = Number(newLog.cycle_length);
+                  if (!n || n < 15) setNewLog((prev) => ({ ...prev, cycle_length: 28 }));
+                  else if (n > 180) setNewLog((prev) => ({ ...prev, cycle_length: 180 }));
+                }}
                 className="femora-input font-semibold"
               />
             </div>
@@ -552,7 +578,7 @@ export default function CycleTrackerPage({ onShowToast }) {
         <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="text-xs font-bold text-pink-700 uppercase tracking-wider">Period Duration</div>
           <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {hasData ? `${historyList[0]?.period_duration || historyList[0]?.duration || 5} Days` : 'Not Logged'}
+            {hasData ? `${c.active_period_duration || historyList[0]?.period_duration || historyList[0]?.duration || 5} Days` : 'Not Logged'}
           </div>
           <div className="text-xs font-semibold text-pink-600">
             {hasData ? 'Latest logged bleeding length' : 'Awaiting period date'}
@@ -563,9 +589,9 @@ export default function CycleTrackerPage({ onShowToast }) {
         </div>
 
         <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
-          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">Average Cycle Length</div>
+          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">Repeating Cycle Length</div>
           <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {hasData ? `${c.predicted_cycle_length || 28} Days` : '28 Days'}
+            {hasData ? `${c.active_cycle_length || c.predicted_cycle_length || 28} Days` : '28 Days'}
           </div>
           <div className="text-xs font-semibold text-slate-600">{c.regularity_status}</div>
           <p className="text-[11px] text-slate-500">
@@ -686,20 +712,20 @@ export default function CycleTrackerPage({ onShowToast }) {
                   </div>
 
                   {/* Mobile compact dot indicator, Desktop full badge */}
-                  <div className="w-full flex justify-center pb-0.5">
+                  <div className="w-full flex justify-center pb-0.5 overflow-hidden">
                     {isPeriod && (
                       <>
                         <span className="sm:hidden w-2 h-2 rounded-full bg-pink-600" aria-hidden="true" />
-                        <span className="hidden sm:flex items-center gap-0.5 text-[11px] font-bold text-pink-700">
-                          <Droplet className="w-3 h-3 fill-pink-500 text-pink-500" aria-hidden="true" />
-                          <span>{isPreview ? 'Preview' : 'Period'}</span>
+                        <span className="hidden sm:inline-flex items-center gap-0.5 max-w-full text-[11px] font-bold text-pink-700 whitespace-nowrap truncate">
+                          <Droplet className="w-3 h-3 fill-pink-500 text-pink-500 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{isPreview ? 'Preview' : 'Period'}</span>
                         </span>
                       </>
                     )}
                     {isPredicted && (
                       <>
                         <span className="sm:hidden w-2 h-2 rounded-full border border-pink-500 bg-pink-200" aria-hidden="true" />
-                        <span className="hidden sm:inline text-[11px] font-bold text-pink-600">
+                        <span className="hidden sm:inline text-[11px] font-bold text-pink-600 whitespace-nowrap">
                           Est.
                         </span>
                       </>
