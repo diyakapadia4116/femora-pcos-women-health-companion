@@ -6,7 +6,8 @@ import {
   LogOut,
   Scale,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -180,25 +181,25 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
             <button
               type="button"
               onClick={() => setConfirmLogout(true)}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-rose-200 text-rose-700 bg-rose-50/70 hover:bg-rose-100 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              className="femora-btn-danger femora-btn-sm rounded-xl border border-rose-200 px-4"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>Log Out</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200">
-              <span className="text-xs font-bold text-rose-800">Sign out now?</span>
+            <div className="flex flex-wrap items-center gap-2 bg-rose-50 p-2 rounded-xl border border-rose-200">
+              <span className="text-xs font-bold text-rose-800 px-1">Sign out now?</span>
               <button
                 type="button"
                 onClick={onLogout}
-                className="min-h-[36px] px-3 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg hover:bg-rose-700"
+                className="femora-btn-danger femora-btn-sm rounded-lg bg-rose-600 text-white hover:bg-rose-700 px-3"
               >
                 Confirm
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmLogout(false)}
-                className="min-h-[36px] px-2 py-1 text-xs font-semibold text-slate-600"
+                className="femora-btn-secondary femora-btn-sm rounded-lg px-3"
               >
                 Cancel
               </button>
@@ -208,15 +209,15 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
       </div>
 
       {errorMsg && (
-        <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4 text-xs text-rose-800">
-          <div className="flex items-center gap-2">
+        <div id="profile-error" role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4 text-xs text-rose-800">
+          <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={loadProfile}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold inline-flex items-center gap-1"
+            className="femora-btn-secondary femora-btn-sm rounded-lg border-rose-200 text-rose-800 px-3 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reload</span>
@@ -245,13 +246,17 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <div>
-              <label htmlFor="prof-name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-name" className="femora-label">
                 Full Name
               </label>
               <input
                 id="prof-name"
                 type="text"
                 required
+                autoComplete="name"
+                enterKeyHint="next"
+                aria-invalid={Boolean(errorMsg && !profile.full_name.trim())}
+                aria-describedby={errorMsg ? 'profile-error' : undefined}
                 value={profile.full_name}
                 onChange={(e) => updateField({ full_name: e.target.value })}
                 className="femora-input"
@@ -259,25 +264,29 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
             </div>
 
             <div>
-              <label htmlFor="prof-email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-email" className="femora-label">
                 Email Address
               </label>
               <input
                 id="prof-email"
                 type="email"
+                autoComplete="email"
                 disabled
                 value={profile.email}
-                className="w-full min-h-[44px] px-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-medium text-slate-500 cursor-not-allowed"
+                className="femora-input bg-slate-100 text-slate-500 font-medium"
               />
             </div>
 
             <div>
-              <label htmlFor="prof-phone" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-phone" className="femora-label">
                 Phone Number (Optional)
               </label>
               <input
                 id="prof-phone"
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                enterKeyHint="next"
                 value={profile.phone_number}
                 onChange={(e) => updateField({ phone_number: e.target.value })}
                 placeholder="Optional contact number"
@@ -286,12 +295,13 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
             </div>
 
             <div>
-              <label htmlFor="prof-bio" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-bio" className="femora-label">
                 Short Note / Goal
               </label>
               <input
                 id="prof-bio"
                 type="text"
+                enterKeyHint="next"
                 value={profile.bio}
                 onChange={(e) => updateField({ bio: e.target.value })}
                 placeholder="e.g., Tracking irregular cycles and sleep"
@@ -302,49 +312,55 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
             <div>
-              <label htmlFor="prof-age" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-age" className="femora-label">
                 Age
               </label>
               <input
                 id="prof-age"
                 type="number"
+                inputMode="numeric"
+                enterKeyHint="next"
                 min="10"
                 max="120"
                 value={profile.age}
                 onChange={(e) => updateField({ age: Number(e.target.value) })}
-                className="femora-input"
+                className="femora-input tabular-nums"
               />
             </div>
 
             <div>
-              <label htmlFor="prof-height" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-height" className="femora-label">
                 Height (cm)
               </label>
               <input
                 id="prof-height"
                 type="number"
+                inputMode="decimal"
+                enterKeyHint="next"
                 min="50"
                 max="260"
                 step="0.5"
                 value={profile.height_cm}
                 onChange={(e) => updateField({ height_cm: Number(e.target.value) })}
-                className="femora-input"
+                className="femora-input tabular-nums"
               />
             </div>
 
             <div>
-              <label htmlFor="prof-weight" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-weight" className="femora-label">
                 Weight (kg)
               </label>
               <input
                 id="prof-weight"
                 type="number"
+                inputMode="decimal"
+                enterKeyHint="next"
                 min="20"
                 max="350"
                 step="0.5"
                 value={profile.weight_kg}
                 onChange={(e) => updateField({ weight_kg: Number(e.target.value) })}
-                className="femora-input"
+                className="femora-input tabular-nums"
               />
             </div>
           </div>
@@ -359,7 +375,7 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
                 <p className="text-xs text-slate-600">Updated from your height and weight inputs</p>
               </div>
             </div>
-            <div className="text-xl font-extrabold text-teal-900">
+            <div className="text-xl font-extrabold text-teal-900 tabular-nums">
               {bmi} <span className="text-xs font-semibold text-slate-500">kg/m²</span>
             </div>
           </div>
@@ -380,25 +396,26 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
                       diagnosis_year: e.target.checked ? prev.diagnosis_year : ''
                     }))
                   }
-                  className="w-4 h-4 text-teal-700 rounded border-slate-300"
+                  className="w-4 h-4 accent-teal-700 text-teal-700 rounded border-slate-300"
                 />
                 <span className="text-xs font-semibold text-slate-800">Clinically diagnosed with PCOS</span>
               </label>
 
               {profile.pcos_diagnosed && (
                 <div>
-                  <label htmlFor="prof-diag-year" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label htmlFor="prof-diag-year" className="femora-label mb-1">
                     Year of Diagnosis
                   </label>
                   <input
                     id="prof-diag-year"
                     type="number"
+                    inputMode="numeric"
                     min="1950"
                     max="2100"
                     value={profile.diagnosis_year}
                     onChange={(e) => updateField({ diagnosis_year: e.target.value })}
                     placeholder="e.g., 2022"
-                    className="femora-input"
+                    className="femora-input tabular-nums"
                   />
                 </div>
               )}
@@ -406,39 +423,41 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="prof-target-sleep" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="prof-target-sleep" className="femora-label">
                   Daily Sleep Target (hours)
                 </label>
                 <input
                   id="prof-target-sleep"
                   type="number"
+                  inputMode="decimal"
                   step="0.5"
                   min="4"
                   max="14"
                   value={profile.target_sleep_hours}
                   onChange={(e) => updateField({ target_sleep_hours: Number(e.target.value) })}
-                  className="femora-input"
+                  className="femora-input tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="prof-target-water" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="prof-target-water" className="femora-label">
                   Daily Water Target (liters)
                 </label>
                 <input
                   id="prof-target-water"
                   type="number"
+                  inputMode="decimal"
                   step="0.25"
                   min="0.5"
                   max="10"
                   value={profile.target_water_liters}
                   onChange={(e) => updateField({ target_water_liters: Number(e.target.value) })}
-                  className="femora-input"
+                  className="femora-input tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="prof-history" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label htmlFor="prof-history" className="femora-label">
                 Medical Notes (Optional)
               </label>
               <textarea
@@ -447,7 +466,7 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
                 value={profile.medical_history}
                 onChange={(e) => updateField({ medical_history: e.target.value })}
                 placeholder="Optional notes on medications, lab trends, or relevant history..."
-                className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700 resize-none"
+                className="femora-textarea"
               />
             </div>
           </div>
@@ -459,19 +478,29 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
             type="button"
             onClick={handleExportData}
             disabled={isExporting}
-            className="min-h-[48px] px-6 py-3 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            aria-busy={isExporting}
+            className="femora-btn-secondary femora-btn-block sm:w-auto min-h-[48px] rounded-2xl text-xs font-bold px-6"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>{isExporting ? 'Preparing Export...' : 'Export Health Records (JSON)'}</span>
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>Export Health Records (JSON)</span>
           </button>
 
           <button
             type="submit"
             disabled={isSaving}
-            className="min-h-[48px] px-8 py-3 rounded-2xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            aria-busy={isSaving}
+            className="femora-btn-primary femora-btn-block sm:w-auto min-h-[48px] rounded-2xl px-8"
           >
-            <Save className="w-4 h-4" aria-hidden="true" />
-            <span>{isSaving ? 'Saving...' : 'Save Profile Changes'}</span>
+            {isSaving ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>Save Profile Changes</span>
           </button>
         </div>
       </form>

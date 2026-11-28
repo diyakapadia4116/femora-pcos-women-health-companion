@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, MapPin, Send, MessageSquare, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Mail, MapPin, Send, MessageSquare, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function ContactPage({ onShowToast }) {
@@ -89,7 +89,7 @@ export default function ContactPage({ onShowToast }) {
           <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
             <form onSubmit={handleSubmit} className="space-y-4">
               {errorMsg && (
-                <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                <div id="contact-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{errorMsg}</span>
                 </div>
@@ -103,44 +103,52 @@ export default function ContactPage({ onShowToast }) {
               )}
 
               <div>
-                <label htmlFor="contact-name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="contact-name" className="femora-label">
                   Your Name
                 </label>
                 <input
                   id="contact-name"
                   type="text"
                   required
+                  autoComplete="name"
+                  enterKeyHint="next"
+                  aria-invalid={Boolean(errorMsg && !form.name.trim())}
+                  aria-describedby={errorMsg ? 'contact-error' : undefined}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Your full name"
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700"
+                  className="femora-input"
                 />
               </div>
 
               <div>
-                <label htmlFor="contact-email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="contact-email" className="femora-label">
                   Email Address
                 </label>
                 <input
                   id="contact-email"
                   type="email"
                   required
+                  autoComplete="email"
+                  enterKeyHint="next"
+                  aria-invalid={Boolean(errorMsg && !form.email.trim())}
+                  aria-describedby={errorMsg ? 'contact-error' : undefined}
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="you@example.com"
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700"
+                  className="femora-input"
                 />
               </div>
 
               <div>
-                <label htmlFor="contact-subject" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="contact-subject" className="femora-label">
                   Topic / Subject
                 </label>
                 <select
                   id="contact-subject"
                   value={form.subject}
                   onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700 cursor-pointer"
+                  className="femora-select cursor-pointer"
                 >
                   <option value="Clinical Inquiry">Health Content &amp; Accuracy</option>
                   <option value="General Support">General Support</option>
@@ -149,27 +157,35 @@ export default function ContactPage({ onShowToast }) {
               </div>
 
               <div>
-                <label htmlFor="contact-message" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="contact-message" className="femora-label">
                   Message
                 </label>
                 <textarea
                   id="contact-message"
                   rows={4}
                   required
+                  enterKeyHint="done"
+                  aria-invalid={Boolean(errorMsg && !form.message.trim())}
+                  aria-describedby={errorMsg ? 'contact-error' : undefined}
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
                   placeholder="Write your feedback or question here..."
-                  className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700 resize-none"
+                  className="femora-textarea"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSending}
-                className="w-full min-h-[48px] py-3 rounded-xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 disabled:opacity-60"
+                aria-busy={isSending}
+                className="femora-btn-primary femora-btn-block min-h-[48px] rounded-xl"
               >
-                <Send className="w-4 h-4" aria-hidden="true" />
-                <span>{isSending ? 'Sending Message...' : 'Send Message'}</span>
+                {isSending ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>Send Message</span>
               </button>
             </form>
           </div>

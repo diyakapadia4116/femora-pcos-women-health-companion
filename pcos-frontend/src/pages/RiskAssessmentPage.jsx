@@ -8,7 +8,8 @@ import {
   Activity,
   AlertCircle,
   RefreshCw,
-  Clock
+  Clock,
+  Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -181,7 +182,7 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
           <button
             type="button"
             onClick={loadData}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold inline-flex items-center gap-1"
+            className="femora-btn-secondary femora-btn-sm rounded-lg border-rose-200 text-rose-800 px-3 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry</span>
@@ -193,7 +194,7 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
         {/* Left: Accessible Checklist */}
         <div className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
           <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-100">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-bold text-slate-900">Self-Reported Indicators</h2>
               <p className="text-xs text-slate-500 mt-0.5">Select all items that apply and calculate an informational score.</p>
             </div>
@@ -201,10 +202,15 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
               type="button"
               onClick={runRiskCalculation}
               disabled={isEvaluating}
-              className="min-h-[44px] px-4 py-2 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              aria-busy={isEvaluating}
+              className="femora-btn-primary femora-btn-sm px-4 shadow-xs"
             >
-              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{isEvaluating ? 'Calculating...' : 'Calculate Summary'}</span>
+              {isEvaluating ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>Calculate Summary</span>
             </button>
           </div>
 
@@ -227,10 +233,10 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => handleToggle(item.key)}
-                    className="w-5 h-5 mt-0.5 text-teal-700 rounded border-slate-300 focus:ring-teal-700 shrink-0 cursor-pointer"
+                    className="w-5 h-5 mt-0.5 accent-teal-700 text-teal-700 rounded border-slate-300 focus:ring-teal-700 shrink-0 cursor-pointer"
                   />
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-100/60 px-2 py-0.5 rounded-full">
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-teal-800 bg-teal-100/60 px-2 py-0.5 rounded-full">
                       {item.group}
                     </span>
                     <div className="text-sm font-bold text-slate-900 mt-1">{item.title}</div>
@@ -256,10 +262,15 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
               type="button"
               onClick={runRiskCalculation}
               disabled={isEvaluating}
-              className="w-full min-h-[48px] py-3.5 rounded-2xl bg-teal-700 text-white font-extrabold text-sm hover:bg-teal-800 transition-all shadow-md flex items-center justify-center gap-2 active:scale-98 disabled:opacity-60 cursor-pointer"
+              aria-busy={isEvaluating}
+              className="femora-btn-primary femora-btn-block min-h-[48px] rounded-2xl font-extrabold"
             >
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>{isEvaluating ? 'Calculating...' : 'Generate Informational Risk Summary'}</span>
+              {isEvaluating ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Generate Informational Risk Summary</span>
             </button>
           </div>
         </div>
@@ -341,15 +352,20 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
                   type="button"
                   onClick={handleExportRiskPdf}
                   disabled={isExportingPdf}
-                  className="w-full min-h-[44px] py-3 rounded-xl bg-white text-teal-900 font-bold text-xs hover:bg-teal-50 transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
+                  aria-busy={isExportingPdf}
+                  className="femora-btn femora-btn-block femora-btn-sm rounded-xl bg-white text-teal-900 hover:bg-teal-50 shadow-md py-3"
                 >
-                  <Download className="w-4 h-4" aria-hidden="true" />
-                  <span>{isExportingPdf ? 'Generating PDF...' : 'Export Analytical Risk Report (PDF)'}</span>
+                  {isExportingPdf ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>Export Analytical Risk Report (PDF)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrentRoute('reports')}
-                  className="w-full min-h-[44px] py-3 rounded-xl bg-white/10 text-white border border-white/25 font-bold text-xs hover:bg-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="femora-btn femora-btn-block femora-btn-sm rounded-xl bg-white/10 text-white border border-white/25 hover:bg-white/20 py-3"
                 >
                   <FileText className="w-4 h-4" aria-hidden="true" />
                   <span>Open Doctor Consultation Summary</span>

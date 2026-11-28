@@ -231,7 +231,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
                   type="button"
                   onClick={() => saveDietPref('veg')}
                   aria-pressed={dietPref === 'veg'}
-                  className={`min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  className={`femora-chip rounded-xl px-5 py-2.5 font-bold ${
                     dietPref === 'veg' ? 'bg-emerald-600 text-white border-emerald-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'
                   }`}
                 >
@@ -242,7 +242,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
                   type="button"
                   onClick={() => saveDietPref('nonveg')}
                   aria-pressed={dietPref === 'nonveg'}
-                  className={`min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  className={`femora-chip rounded-xl px-5 py-2.5 font-bold ${
                     dietPref === 'nonveg' ? 'bg-rose-600 text-white border-rose-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:border-rose-400'
                   }`}
                 >
@@ -352,7 +352,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'strength' ? 'border-teal-300 ring-2 ring-teal-100' : 'border-slate-200/80'}`}>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">Option 1: Strength</span>
-                {workoutType === 'strength' && <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">Suggested</span>}
+                {workoutType === 'strength' && <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">Suggested</span>}
               </div>
               <h3 className="text-lg font-bold text-slate-900">Home Resistance Exercises</h3>
               <p className="text-xs text-slate-600 leading-relaxed">Bodyweight squats, lunges, glute bridges, and wall/mat push-ups for 20-30 minutes, 2-3 times per week.</p>
@@ -362,7 +362,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'walking' ? 'border-emerald-300 ring-2 ring-emerald-100' : 'border-slate-200/80'}`}>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Option 2: Walking</span>
-                {workoutType === 'walking' && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Suggested</span>}
+                {workoutType === 'walking' && <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Suggested</span>}
               </div>
               <h3 className="text-lg font-bold text-slate-900">Daily 30-Minute Walk</h3>
               <p className="text-xs text-slate-600 leading-relaxed">Comfortable-pace walking after lunch or dinner supports digestion and steady blood sugar without high physical strain.</p>
@@ -372,7 +372,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
             <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'gentle' ? 'border-purple-300 ring-2 ring-purple-100' : 'border-slate-200/80'}`}>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-xs font-bold text-purple-700 uppercase tracking-wider">Option 3: Mobility</span>
-                {workoutType === 'gentle' && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">Suggested</span>}
+                {workoutType === 'gentle' && <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">Suggested</span>}
               </div>
               <h3 className="text-lg font-bold text-slate-900">Restorative Yoga &amp; Stretching</h3>
               <p className="text-xs text-slate-600 leading-relaxed">15-20 minutes of gentle hip/back stretches during higher fatigue, cramping, or high-stress weeks.</p>
@@ -486,7 +486,7 @@ export default function PersonalizedPathPage({ onShowToast }) {
               <div key={idx} className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
                 <div className="flex justify-between items-start gap-2">
                   <h3 className="text-sm font-bold text-slate-900">{item.name}</h3>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full shrink-0">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full shrink-0">
                     {item.badge}
                   </span>
                 </div>

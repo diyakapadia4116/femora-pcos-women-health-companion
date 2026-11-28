@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff, Sparkles, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
 import Logo from '../components/Logo';
 
@@ -57,7 +57,7 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
               <Logo size="lg" className="shadow-sm border border-white/20" />
               <div>
                 <span className="font-bold text-lg tracking-tight block">femora.</span>
-                <span className="text-[10px] text-teal-200 lowercase tracking-wide block">your cycle, your rhythm</span>
+                <span className="text-[11px] text-teal-200 lowercase tracking-wide block">your cycle, your rhythm</span>
               </div>
             </div>
 
@@ -91,7 +91,7 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
             </div>
 
             {errorMsg && (
-              <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div id="login-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{errorMsg}</span>
               </div>
@@ -100,7 +100,7 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
               <div>
-                <label htmlFor="login-email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="login-email" className="femora-label">
                   Email Address
                 </label>
                 <div className="relative">
@@ -112,17 +112,20 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                     type="email"
                     required
                     autoComplete="email"
+                    enterKeyHint="next"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'login-error' : undefined}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    className="femora-input pl-10"
                   />
                 </div>
               </div>
 
               {/* Password */}
               <div>
-                <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="login-password" className="femora-label">
                   Password
                 </label>
                 <div className="relative">
@@ -134,16 +137,20 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                     type={showPassword ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
+                    enterKeyHint="done"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'login-error' : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full min-h-[44px] pl-10 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    className="femora-input pl-10 pr-12"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600"
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-700 rounded-r-xl"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
@@ -151,36 +158,32 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
               </div>
 
               {/* Keep signed in */}
-              <div className="flex items-center min-h-[44px]">
+              <label htmlFor="remember-me" className="flex items-center min-h-[44px] cursor-pointer">
                 <input
                   id="remember-me"
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 text-teal-700 border-slate-300 rounded focus:ring-teal-700"
+                  className="w-4 h-4 accent-teal-700 text-teal-700 border-slate-300 rounded focus:ring-teal-700"
                 />
-                <label htmlFor="remember-me" className="ml-2.5 block text-xs text-slate-600 font-medium cursor-pointer">
+                <span className="ml-2.5 text-xs text-slate-600 font-medium">
                   Keep my session active on this browser
-                </label>
-              </div>
+                </span>
+              </label>
 
               {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isLoading || demoLoading}
-                className="w-full min-h-[48px] py-3 rounded-xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-98 flex items-center justify-center gap-2 disabled:opacity-60"
+                aria-busy={isLoading}
+                className="femora-btn-primary femora-btn-block min-h-[48px] rounded-xl hover:shadow-teal-700/20"
               >
                 {isLoading ? (
-                  <span className="inline-flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-                    <span>Signing in...</span>
-                  </span>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                 ) : (
-                  <>
-                    <span>Log In</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </>
+                  <ArrowRight className="w-4 h-4 shrink-0 order-last" aria-hidden="true" />
                 )}
+                <span>Log In</span>
               </button>
             </form>
 
@@ -190,10 +193,15 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                   type="button"
                   onClick={handleDemo}
                   disabled={isLoading || demoLoading}
-                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-roseTint-50 border border-rose-200 text-rose-800 font-bold text-xs hover:bg-rose-100/70 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                  aria-busy={demoLoading}
+                  className="femora-btn femora-btn-block rounded-xl bg-roseTint-50 border border-rose-200 text-rose-800 text-xs hover:bg-rose-100/70"
                 >
-                  <Sparkles className="w-4 h-4 text-rose-600" aria-hidden="true" />
-                  <span>{demoLoading ? 'Loading Demo Profile...' : 'One-Click Demo Login (Sarah Jenkins)'}</span>
+                  {demoLoading ? (
+                    <Loader2 className="w-4 h-4 text-rose-600 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>One-Click Demo Login (Sarah Jenkins)</span>
                 </button>
               </div>
             )}

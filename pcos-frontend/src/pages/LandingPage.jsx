@@ -7,7 +7,8 @@ import {
   ArrowRight,
   Heart,
   ChevronRight,
-  Activity
+  Activity,
+  Loader2
 } from 'lucide-react';
 import Footer from '../components/Footer';
 
@@ -53,7 +54,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
                   <button
                     type="button"
                     onClick={() => setCurrentRoute('dashboard')}
-                    className="min-h-[48px] px-7 py-3.5 rounded-full bg-teal-700 text-white font-bold text-sm sm:text-base hover:bg-teal-800 transition-all shadow-lg hover:shadow-teal-700/25 flex items-center justify-center gap-2 group active:scale-98"
+                    className="femora-btn-primary femora-btn-block sm:w-auto min-h-[48px] px-7 py-3.5 text-sm sm:text-base shadow-lg hover:shadow-teal-700/25 group"
                   >
                     <span>Open Dashboard</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
@@ -63,7 +64,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
                     <button
                       type="button"
                       onClick={() => setCurrentRoute('signup')}
-                      className="min-h-[48px] px-7 py-3.5 rounded-full bg-teal-700 text-white font-bold text-sm sm:text-base hover:bg-teal-800 transition-all shadow-lg hover:shadow-teal-700/25 flex items-center justify-center gap-2 group active:scale-98"
+                      className="femora-btn-primary femora-btn-block sm:w-auto min-h-[48px] px-7 py-3.5 text-sm sm:text-base shadow-lg hover:shadow-teal-700/25 group"
                     >
                       <span>Create Free Account</span>
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
@@ -71,7 +72,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
                     <button
                       type="button"
                       onClick={() => setCurrentRoute('login')}
-                      className="min-h-[48px] px-7 py-3.5 rounded-full bg-white text-teal-800 font-bold text-sm sm:text-base border border-teal-200 hover:bg-teal-50 transition-all shadow-sm flex items-center justify-center gap-2"
+                      className="femora-btn-secondary femora-btn-block sm:w-auto min-h-[48px] px-7 py-3.5 text-sm sm:text-base font-bold text-teal-800 border-teal-200 hover:bg-teal-50 shadow-sm"
                     >
                       <span>Sign In</span>
                       <ChevronRight className="w-4 h-4 text-teal-600" aria-hidden="true" />
@@ -81,10 +82,15 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
                         type="button"
                         onClick={handleDemo}
                         disabled={demoLoading}
-                        className="min-h-[48px] px-6 py-3.5 rounded-full bg-roseTint-50 text-rose-800 font-bold text-sm border border-rose-200 hover:bg-rose-100/70 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                        aria-busy={demoLoading}
+                        className="femora-btn femora-btn-block sm:w-auto min-h-[48px] px-6 py-3.5 bg-roseTint-50 text-rose-800 border border-rose-200 hover:bg-rose-100/70"
                       >
-                        <Sparkles className="w-4 h-4 text-rose-600" aria-hidden="true" />
-                        <span>{demoLoading ? 'Opening Demo...' : 'Explore Demo Profile'}</span>
+                        {demoLoading ? (
+                          <Loader2 className="w-4 h-4 text-rose-600 animate-spin shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Sparkles className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>Explore Demo Profile</span>
                       </button>
                     )}
                   </>
@@ -323,7 +329,7 @@ export default function LandingPage({ setCurrentRoute, onDemoLogin, user }) {
             <button
               type="button"
               onClick={() => setCurrentRoute(user ? 'dashboard' : 'signup')}
-              className="min-h-[48px] px-8 py-3.5 rounded-full bg-teal-700 text-white font-bold text-sm sm:text-base hover:bg-teal-800 transition-all shadow-md active:scale-98 inline-flex items-center justify-center gap-2"
+              className="femora-btn-primary femora-btn-block sm:w-auto min-h-[48px] px-8 py-3.5 text-sm sm:text-base"
             >
               <span>{user ? 'Go to Dashboard' : 'Create Free Account'}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

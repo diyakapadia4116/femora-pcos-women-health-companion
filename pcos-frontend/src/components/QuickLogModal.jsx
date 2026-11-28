@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, Plus, AlertCircle } from 'lucide-react';
+import { X, Check, Plus, AlertCircle, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
 
 const SYMPTOMS_LIST = [
@@ -186,11 +186,12 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
                   <input
                     id="quick-period-days"
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="14"
                     value={periodDuration}
                     onChange={(e) => setPeriodDuration(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 py-1.5 bg-white border border-rose-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700"
+                    className="femora-input bg-white border-rose-200 px-3 py-1.5 font-semibold"
                   />
                 </div>
                 <div>
@@ -200,11 +201,12 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
                   <input
                     id="quick-cycle-len"
                     type="number"
+                    inputMode="numeric"
                     min="15"
                     max="120"
                     value={cycleLength}
                     onChange={(e) => setCycleLength(Number(e.target.value))}
-                    className="w-full min-h-[44px] px-3 py-1.5 bg-white border border-rose-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700"
+                    className="femora-input bg-white border-rose-200 px-3 py-1.5 font-semibold"
                   />
                 </div>
               </div>
@@ -213,7 +215,7 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
 
           {/* Symptoms Selection */}
           <div>
-            <span className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+            <span className="femora-label mb-2 text-slate-600">
               Physical &amp; Mood Symptoms
             </span>
             <div className="flex flex-wrap gap-2">
@@ -225,10 +227,10 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
                     type="button"
                     onClick={() => toggleSymptom(sym.key)}
                     aria-pressed={isSelected}
-                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`femora-chip ${
                       isSelected
-                        ? 'bg-teal-50 border border-teal-600 text-teal-800 font-semibold shadow-xs'
-                        : 'bg-slate-50 border border-slate-200 text-slate-700 hover:border-slate-300'
+                        ? 'bg-teal-50 border-teal-600 text-teal-800 shadow-xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 font-medium'
                     }`}
                   >
                     {isSelected ? (
@@ -255,16 +257,18 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
                       <label htmlFor={sliderId} className="font-semibold text-slate-700 w-24 shrink-0">
                         {symMeta?.label || symKey}
                       </label>
-                      <input
-                        id={sliderId}
-                        type="range"
-                        min="1"
-                        max="10"
-                        value={symptomSeverities[symKey] || 5}
-                        onChange={(e) => handleSeverityChange(symKey, e.target.value)}
-                        className="w-full min-h-[36px] accent-teal-700 cursor-pointer"
-                      />
-                      <span className="font-bold text-teal-800 w-10 text-right shrink-0">
+                      <div className="w-full min-h-[44px] flex items-center">
+                        <input
+                          id={sliderId}
+                          type="range"
+                          min="1"
+                          max="10"
+                          value={symptomSeverities[symKey] || 5}
+                          onChange={(e) => handleSeverityChange(symKey, e.target.value)}
+                          className="w-full cursor-pointer"
+                        />
+                      </div>
+                      <span className="font-bold text-teal-800 w-10 text-right shrink-0 tabular-nums">
                         {symptomSeverities[symKey] || 5}/10
                       </span>
                     </div>
@@ -283,12 +287,13 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
               <input
                 id="quick-sleep"
                 type="number"
+                inputMode="decimal"
                 step="0.5"
                 min="0"
                 max="16"
                 value={sleepHours}
                 onChange={(e) => setSleepHours(e.target.value)}
-                className="w-full min-h-[44px] px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input bg-white px-2.5 py-1.5 font-bold"
               />
             </div>
 
@@ -299,45 +304,48 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
               <input
                 id="quick-water"
                 type="number"
+                inputMode="decimal"
                 step="0.25"
                 min="0"
                 max="8"
                 value={waterLiters}
                 onChange={(e) => setWaterLiters(e.target.value)}
-                className="w-full min-h-[44px] px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input bg-white px-2.5 py-1.5 font-bold"
               />
             </div>
           </div>
 
           {/* Stress Level */}
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
+          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
             <div className="flex justify-between items-center text-xs">
               <label htmlFor="quick-stress" className="font-bold text-slate-600 uppercase tracking-wider">
                 Stress Level
               </label>
-              <span className="font-bold text-teal-800">{stressLevel} / 10</span>
+              <span className="font-bold text-teal-800 tabular-nums">{stressLevel} / 10</span>
             </div>
-            <input
-              id="quick-stress"
-              type="range"
-              min="1"
-              max="10"
-              value={stressLevel}
-              onChange={(e) => setStressLevel(Number(e.target.value))}
-              className="w-full h-2 accent-teal-700 cursor-pointer"
-            />
+            <div className="min-h-[44px] flex items-center">
+              <input
+                id="quick-stress"
+                type="range"
+                min="1"
+                max="10"
+                value={stressLevel}
+                onChange={(e) => setStressLevel(Number(e.target.value))}
+                className="w-full cursor-pointer"
+              />
+            </div>
           </div>
 
           {/* Cervical Mucus */}
           <div>
-            <label htmlFor="quick-mucus" className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+            <label htmlFor="quick-mucus" className="femora-label mb-2 text-slate-600">
               Cervical Mucus Observation
             </label>
             <select
               id="quick-mucus"
               value={cervicalMucus}
               onChange={(e) => setCervicalMucus(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 outline-none cursor-pointer"
+              className="femora-select font-medium text-slate-700 cursor-pointer"
             >
               <option value="Dry / None">Dry / None</option>
               <option value="Sticky">Sticky</option>
@@ -348,7 +356,7 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
 
           {/* Daily Notes */}
           <div>
-            <label htmlFor="quick-notes" className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+            <label htmlFor="quick-notes" className="femora-label mb-2 text-slate-600">
               Daily Notes
             </label>
             <textarea
@@ -357,7 +365,7 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
               placeholder="Optional notes about meals, activity, or symptoms..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 outline-none resize-none"
+              className="femora-textarea text-slate-700"
             />
           </div>
 
@@ -367,16 +375,18 @@ export default function QuickLogModal({ isOpen, onClose, onLogSaved, onShowToast
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="min-h-[44px] px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition-colors cursor-pointer"
+              className="femora-btn-secondary femora-btn-sm border-transparent text-slate-600 hover:text-slate-800"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="min-h-[44px] px-6 py-2.5 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              aria-busy={isSaving}
+              className="femora-btn-primary femora-btn-sm px-6"
             >
-              {isSaving ? 'Saving...' : 'Save Daily Logs'}
+              {isSaving && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
+              <span>Save Daily Logs</span>
             </button>
           </div>
         </form>

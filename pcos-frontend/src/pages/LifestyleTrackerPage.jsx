@@ -10,7 +10,8 @@ import {
   Utensils,
   AlertCircle,
   RefreshCw,
-  Trash2
+  Trash2,
+  Loader2
 } from 'lucide-react';
 import { api, toLocalIso } from '../services/api';
 
@@ -158,38 +159,43 @@ export default function LifestyleTrackerPage({ onShowToast }) {
 
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-2">
-            <label htmlFor="life-log-date" className="text-xs font-bold text-slate-600">Date:</label>
+            <label htmlFor="life-log-date" className="text-xs font-bold text-slate-600 shrink-0">Date:</label>
             <input
               id="life-log-date"
               type="date"
               max={toLocalIso(new Date())}
               value={lifestyle.log_date}
               onChange={(e) => handleChange('log_date', e.target.value)}
-              className="min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
+              className="femora-input sm:w-auto font-semibold"
             />
           </div>
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-full bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md flex items-center justify-center gap-2 active:scale-95 disabled:opacity-60 cursor-pointer"
+            aria-busy={isSaving}
+            className="flex-1 sm:flex-none femora-btn-primary px-6"
           >
-            <Save className="w-4 h-4" aria-hidden="true" />
-            <span>{isSaving ? 'Saving...' : 'Save Daily Log'}</span>
+            {isSaving ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>Save Daily Log</span>
           </button>
         </div>
       </div>
 
       {errorMsg && (
         <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4 text-xs text-rose-800">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={loadLogs}
-            className="min-h-[36px] px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold inline-flex items-center gap-1"
+            className="femora-btn-secondary femora-btn-sm rounded-lg border-rose-200 text-rose-800 px-3 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry</span>
@@ -219,12 +225,13 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 <input
                   id="life-sleep-hours"
                   type="number"
+                  inputMode="decimal"
                   step="0.5"
                   min="0"
                   max="24"
                   value={lifestyle.sleep_hours}
                   onChange={(e) => handleChange('sleep_hours', Number(e.target.value))}
-                  className="w-24 min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold text-slate-800 focus:outline-none focus:border-teal-700"
+                  className="femora-input w-24 font-bold tabular-nums"
                 />
                 <span className="text-xs font-semibold text-slate-500">hours</span>
               </div>
@@ -238,7 +245,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 id="life-sleep-quality"
                 value={lifestyle.sleep_quality}
                 onChange={(e) => handleChange('sleep_quality', e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 cursor-pointer"
+                className="femora-select font-medium text-slate-700 cursor-pointer"
               >
                 <option value="Restless">Restless</option>
                 <option value="Fair">Fair</option>
@@ -267,7 +274,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 id="life-activity-type"
                 value={lifestyle.exercise_type}
                 onChange={(e) => handleChange('exercise_type', e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 cursor-pointer"
+                className="femora-select font-medium text-slate-700 cursor-pointer"
               >
                 <option value="Strength Training">Strength / Resistance</option>
                 <option value="Zone 2 Walking">Zone 2 Walking</option>
@@ -284,11 +291,12 @@ export default function LifestyleTrackerPage({ onShowToast }) {
               <input
                 id="life-activity-mins"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 max="300"
                 value={lifestyle.exercise_minutes}
                 onChange={(e) => handleChange('exercise_minutes', Number(e.target.value))}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input font-bold tabular-nums"
               />
             </div>
           </div>
@@ -305,7 +313,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
             </div>
 
             <div className="text-center py-1">
-              <div className="text-3xl font-extrabold text-slate-900">{lifestyle.water_liters} L</div>
+              <div className="text-3xl font-extrabold text-slate-900 tabular-nums">{lifestyle.water_liters} L</div>
               <p className="text-xs text-slate-500 mt-0.5">Recommended target ~2.5 L/day</p>
             </div>
 
@@ -314,7 +322,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 type="button"
                 onClick={() => adjustWater(-0.25)}
                 aria-label="Decrease water intake by 250 milliliters"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                className="femora-btn-icon bg-slate-100 hover:bg-slate-200 text-slate-700"
               >
                 <Minus className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -323,7 +331,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 type="button"
                 onClick={() => adjustWater(0.25)}
                 aria-label="Increase water intake by 250 milliliters"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-teal-700 hover:bg-teal-800 text-white cursor-pointer"
+                className="femora-btn-icon bg-teal-700 hover:bg-teal-800 text-white hover:text-white"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -344,17 +352,19 @@ export default function LifestyleTrackerPage({ onShowToast }) {
             <div>
               <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
                 <label htmlFor="life-stress">Perceived Stress</label>
-                <span className="text-teal-700">{lifestyle.stress_level} / 10</span>
+                <span className="text-teal-700 tabular-nums">{lifestyle.stress_level} / 10</span>
               </div>
-              <input
-                id="life-stress"
-                type="range"
-                min="1"
-                max="10"
-                value={lifestyle.stress_level}
-                onChange={(e) => handleChange('stress_level', Number(e.target.value))}
-                className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-700"
-              />
+              <div className="min-h-[44px] flex items-center">
+                <input
+                  id="life-stress"
+                  type="range"
+                  min="1"
+                  max="10"
+                  value={lifestyle.stress_level}
+                  onChange={(e) => handleChange('stress_level', Number(e.target.value))}
+                  className="w-full cursor-pointer"
+                />
+              </div>
             </div>
 
             <div>
@@ -364,11 +374,12 @@ export default function LifestyleTrackerPage({ onShowToast }) {
               <input
                 id="life-steps"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 max="100000"
                 value={lifestyle.steps_count}
                 onChange={(e) => handleChange('steps_count', Number(e.target.value))}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input font-bold tabular-nums"
               />
             </div>
           </div>
@@ -390,7 +401,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 id="life-diet-type"
                 value={lifestyle.diet_type}
                 onChange={(e) => handleChange('diet_type', e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 cursor-pointer"
+                className="femora-select font-medium text-slate-700 cursor-pointer"
               >
                 <option value="Low-GI & Balanced">Low-GI &amp; Balanced</option>
                 <option value="Anti-inflammatory">Anti-inflammatory</option>
@@ -407,11 +418,12 @@ export default function LifestyleTrackerPage({ onShowToast }) {
               <input
                 id="life-protein"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 max="400"
                 value={lifestyle.protein_g}
                 onChange={(e) => handleChange('protein_g', Number(e.target.value))}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
+                className="femora-input font-bold tabular-nums"
               />
             </div>
 
@@ -422,11 +434,12 @@ export default function LifestyleTrackerPage({ onShowToast }) {
               <input
                 id="life-sugar"
                 type="number"
+                inputMode="numeric"
                 min="0"
                 max="300"
                 value={lifestyle.sugar_g}
                 onChange={(e) => handleChange('sugar_g', Number(e.target.value))}
-                className="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
+                className="femora-input font-bold tabular-nums"
               />
             </div>
 
@@ -436,7 +449,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                 type="checkbox"
                 checked={Boolean(lifestyle.is_exam_period)}
                 onChange={(e) => handleChange('is_exam_period', e.target.checked)}
-                className="w-4 h-4 text-teal-700 rounded border-slate-300"
+                className="w-4 h-4 accent-teal-700 text-teal-700 rounded border-slate-300"
               />
               <span className="text-xs font-semibold text-slate-700">High-stress / exam period</span>
             </label>
@@ -498,18 +511,18 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                   </div>
 
                   {confirmDeleteId === item.id ? (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => handleDeleteLog(item.id)}
-                        className="px-2.5 py-1.5 bg-rose-600 text-white rounded-lg font-bold text-[11px]"
+                        className="femora-btn-danger femora-btn-sm rounded-lg bg-rose-600 text-white hover:bg-rose-700 px-3"
                       >
                         Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2 py-1.5 text-slate-600 font-semibold text-[11px]"
+                        className="femora-btn-secondary femora-btn-sm rounded-lg px-3"
                       >
                         Cancel
                       </button>
@@ -519,7 +532,7 @@ export default function LifestyleTrackerPage({ onShowToast }) {
                       type="button"
                       onClick={() => setConfirmDeleteId(item.id)}
                       aria-label={`Delete lifestyle entry for ${item.log_date}`}
-                      className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
+                      className="femora-btn-icon hover:text-rose-600 hover:bg-rose-50 shrink-0"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>

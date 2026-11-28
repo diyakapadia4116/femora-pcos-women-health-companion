@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Mail, User, CheckCircle2, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, User, CheckCircle2, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
 import Logo from '../components/Logo';
 
@@ -65,7 +65,7 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
               <Logo size="lg" className="shadow-sm border border-white/20" />
               <div>
                 <span className="font-bold text-lg tracking-tight block">femora.</span>
-                <span className="text-[10px] text-teal-200 lowercase tracking-wide block">your cycle, your rhythm</span>
+                <span className="text-[11px] text-teal-200 lowercase tracking-wide block">your cycle, your rhythm</span>
               </div>
             </div>
 
@@ -130,7 +130,7 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
             </div>
 
             {errorMsg && (
-              <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div id="signup-error" role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{errorMsg}</span>
               </div>
@@ -139,7 +139,7 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Full Name */}
               <div>
-                <label htmlFor="signup-name" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="signup-name" className="femora-label mb-1">
                   Full Name
                 </label>
                 <div className="relative">
@@ -151,17 +151,20 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                     type="text"
                     required
                     autoComplete="name"
+                    enterKeyHint="next"
+                    aria-invalid={Boolean(errorMsg && !fullName.trim())}
+                    aria-describedby={errorMsg ? 'signup-error' : undefined}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Jane Doe"
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    className="femora-input pl-10"
                   />
                 </div>
               </div>
 
               {/* Email */}
               <div>
-                <label htmlFor="signup-email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="signup-email" className="femora-label mb-1">
                   Email Address
                 </label>
                 <div className="relative">
@@ -173,17 +176,20 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                     type="email"
                     required
                     autoComplete="email"
+                    enterKeyHint="next"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'signup-error' : undefined}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    className="femora-input pl-10"
                   />
                 </div>
               </div>
 
               {/* Password */}
               <div>
-                <label htmlFor="signup-password" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="signup-password" className="femora-label mb-1">
                   Password
                 </label>
                 <div className="relative">
@@ -196,16 +202,20 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                     required
                     minLength={6}
                     autoComplete="new-password"
+                    enterKeyHint="next"
+                    aria-invalid={Boolean(errorMsg && password.length < 6)}
+                    aria-describedby={errorMsg ? 'signup-error' : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="w-full min-h-[44px] pl-10 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    className="femora-input pl-10 pr-12"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600"
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-700 rounded-r-xl"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
@@ -213,7 +223,7 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
               </div>
 
               {/* Health Metrics Grid */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2.5 sm:gap-3">
                 <div>
                   <label htmlFor="signup-age" className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Age
@@ -221,11 +231,13 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                   <input
                     id="signup-age"
                     type="number"
+                    inputMode="numeric"
+                    enterKeyHint="next"
                     min="14"
                     max="90"
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
-                    className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700"
+                    className="femora-input px-2.5 sm:px-3"
                   />
                 </div>
                 <div>
@@ -235,11 +247,13 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                   <input
                     id="signup-height"
                     type="number"
+                    inputMode="decimal"
+                    enterKeyHint="next"
                     min="100"
                     max="230"
                     value={heightCm}
                     onChange={(e) => setHeightCm(e.target.value)}
-                    className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700"
+                    className="femora-input px-2.5 sm:px-3"
                   />
                 </div>
                 <div>
@@ -249,18 +263,20 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                   <input
                     id="signup-weight"
                     type="number"
+                    inputMode="decimal"
+                    enterKeyHint="done"
                     min="25"
                     max="250"
                     value={weightKg}
                     onChange={(e) => setWeightKg(e.target.value)}
-                    className="w-full min-h-[44px] px-2.5 sm:px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-teal-700"
+                    className="femora-input px-2.5 sm:px-3"
                   />
                 </div>
               </div>
 
               {/* Cycle Regularity */}
               <div>
-                <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <span className="femora-label">
                   Typical Cycle Pattern
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -273,10 +289,10 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
                         type="button"
                         onClick={() => setCycleRegularity(key)}
                         aria-pressed={isSelected}
-                        className={`min-h-[44px] py-2 px-2 text-xs rounded-xl font-medium border text-center transition-all ${
+                        className={`femora-chip rounded-xl px-2 py-2 ${
                           isSelected
                             ? 'bg-teal-50 border-teal-600 text-teal-800 font-bold shadow-xs'
-                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 font-medium'
                         }`}
                       >
                         {type}
@@ -287,36 +303,32 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
               </div>
 
               {/* Terms Checkbox */}
-              <div className="flex items-start pt-1">
+              <label htmlFor="agree-terms" className="flex items-start min-h-[44px] pt-1 cursor-pointer">
                 <input
                   id="agree-terms"
                   type="checkbox"
                   checked={agreeTerms}
                   onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className="w-4 h-4 mt-1 text-teal-700 border-slate-300 rounded focus:ring-teal-700 shrink-0"
+                  className="w-4 h-4 mt-1 accent-teal-700 text-teal-700 border-slate-300 rounded focus:ring-teal-700 shrink-0"
                 />
-                <label htmlFor="agree-terms" className="ml-2.5 block text-xs text-slate-600 leading-relaxed cursor-pointer">
+                <span className="ml-2.5 block text-xs text-slate-600 leading-relaxed">
                   I understand Femora is a personal health tracking companion for informational use and does not provide medical diagnosis.
-                </label>
-              </div>
+                </span>
+              </label>
 
               {/* Submit CTA */}
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full min-h-[48px] py-3 rounded-xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-98 flex items-center justify-center gap-2 disabled:opacity-60"
+                aria-busy={isLoading}
+                className="femora-btn-primary femora-btn-block min-h-[48px] rounded-xl hover:shadow-teal-700/20"
               >
                 {isLoading ? (
-                  <span className="inline-flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-                    <span>Creating Account...</span>
-                  </span>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                 ) : (
-                  <>
-                    <span>Create Free Account</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </>
+                  <ArrowRight className="w-4 h-4 shrink-0 order-last" aria-hidden="true" />
                 )}
+                <span>Create Free Account</span>
               </button>
             </form>
 

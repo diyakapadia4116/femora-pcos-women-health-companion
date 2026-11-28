@@ -11,7 +11,8 @@ import {
   Calendar as CalendarIcon,
   AlertCircle,
   RefreshCw,
-  X
+  X,
+  Loader2
 } from 'lucide-react';
 import { api, parseLocalIso, toLocalIso } from '../services/api';
 
@@ -301,7 +302,7 @@ export default function CycleTrackerPage({ onShowToast }) {
         <button
           type="button"
           onClick={() => (showLogForm && !editingId ? setShowLogForm(false) : handleStartNewLog())}
-          className="min-h-[44px] px-5 py-3 rounded-full bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md flex items-center gap-2 active:scale-95 cursor-pointer shrink-0"
+          className="femora-btn-primary femora-btn-block sm:w-auto shrink-0"
         >
           {showLogForm && !editingId ? (
             <>
@@ -319,14 +320,14 @@ export default function CycleTrackerPage({ onShowToast }) {
 
       {errorMsg && (
         <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4 text-xs text-rose-800">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={loadCycleData}
-            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-rose-200 font-bold hover:bg-rose-100 inline-flex items-center gap-1"
+            className="femora-btn-secondary femora-btn-sm rounded-lg border-rose-200 text-rose-800 hover:bg-rose-100 px-3 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry</span>
@@ -338,11 +339,11 @@ export default function CycleTrackerPage({ onShowToast }) {
       {showLogForm && (
         <form onSubmit={handleSaveCycle} className="bg-white p-5 sm:p-8 rounded-3xl border-2 border-teal-500/80 shadow-xl space-y-6 animate-fadeIn">
           <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-teal-50 text-teal-700 rounded-xl">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2 bg-teal-50 text-teal-700 rounded-xl shrink-0">
                 {editingId ? <Edit3 className="w-5 h-5" aria-hidden="true" /> : <Plus className="w-5 h-5" aria-hidden="true" />}
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-lg font-bold text-slate-900">
                   {editingId ? 'Edit Menstrual Cycle Entry' : 'Record Menstrual Cycle Entry'}
                 </h2>
@@ -354,20 +355,21 @@ export default function CycleTrackerPage({ onShowToast }) {
               </div>
             </div>
 
-            <span className="text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
+            <span className="text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-200 shrink-0">
               Live Calendar Preview
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label htmlFor="cycle-start-date" className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label htmlFor="cycle-start-date" className="femora-label normal-case tracking-normal">
                 Period Start Date <span className="text-rose-500">*</span>
               </label>
               <input
                 id="cycle-start-date"
                 type="date"
                 required
+                enterKeyHint="next"
                 value={newLog.start_date}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -377,49 +379,53 @@ export default function CycleTrackerPage({ onShowToast }) {
                     if (d) setViewDate(new Date(d.getFullYear(), d.getMonth(), 1));
                   }
                 }}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input font-semibold"
               />
             </div>
 
             <div>
-              <label htmlFor="cycle-bleeding-days" className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label htmlFor="cycle-bleeding-days" className="femora-label normal-case tracking-normal">
                 Bleeding Duration (Days)
               </label>
               <input
                 id="cycle-bleeding-days"
                 type="number"
+                inputMode="numeric"
+                enterKeyHint="next"
                 min="1"
                 max="30"
                 value={newLog.period_duration}
                 onChange={(e) => setNewLog({ ...newLog, period_duration: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input font-semibold"
               />
             </div>
 
             <div>
-              <label htmlFor="cycle-length-days" className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label htmlFor="cycle-length-days" className="femora-label normal-case tracking-normal">
                 Cycle Length (Days)
               </label>
               <input
                 id="cycle-length-days"
                 type="number"
+                inputMode="numeric"
+                enterKeyHint="next"
                 min="15"
                 max="180"
                 value={newLog.cycle_length}
                 onChange={(e) => setNewLog({ ...newLog, cycle_length: Number(e.target.value) })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input font-semibold"
               />
             </div>
 
             <div>
-              <label htmlFor="cycle-flow" className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label htmlFor="cycle-flow" className="femora-label normal-case tracking-normal">
                 Flow Intensity
               </label>
               <select
                 id="cycle-flow"
                 value={newLog.flow_intensity}
                 onChange={(e) => setNewLog({ ...newLog, flow_intensity: e.target.value })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700 cursor-pointer"
+                className="femora-select font-semibold cursor-pointer"
               >
                 <option value="Light">Light / Spotting</option>
                 <option value="Medium">Medium Flow</option>
@@ -430,14 +436,14 @@ export default function CycleTrackerPage({ onShowToast }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="cycle-mucus" className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label htmlFor="cycle-mucus" className="femora-label normal-case tracking-normal">
                 Cervical Mucus
               </label>
               <select
                 id="cycle-mucus"
                 value={newLog.cervical_mucus}
                 onChange={(e) => setNewLog({ ...newLog, cervical_mucus: e.target.value })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700 cursor-pointer"
+                className="femora-select font-semibold cursor-pointer"
               >
                 <option value="Dry / None">Dry / None</option>
                 <option value="Sticky">Sticky</option>
@@ -446,16 +452,17 @@ export default function CycleTrackerPage({ onShowToast }) {
               </select>
             </div>
             <div>
-              <label htmlFor="cycle-notes" className="text-xs font-bold text-slate-700 block mb-1.5">
+              <label htmlFor="cycle-notes" className="femora-label normal-case tracking-normal">
                 Cycle Notes (Optional)
               </label>
               <input
                 id="cycle-notes"
                 type="text"
+                enterKeyHint="done"
                 placeholder="e.g., Cramping on day 1, fatigue"
                 value={newLog.notes}
                 onChange={(e) => setNewLog({ ...newLog, notes: e.target.value })}
-                className="w-full min-h-[44px] px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-teal-700"
+                className="femora-input"
               />
             </div>
           </div>
@@ -465,31 +472,36 @@ export default function CycleTrackerPage({ onShowToast }) {
               <button
                 type="button"
                 onClick={() => handleDeleteCycle(editingId)}
-                className="min-h-[44px] px-3 text-xs font-bold text-rose-600 hover:text-rose-800 flex items-center gap-1.5 cursor-pointer"
+                className="femora-btn-danger femora-btn-sm px-3"
               >
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
                 <span>Delete this entry</span>
               </button>
             ) : <div />}
 
-            <div className="flex gap-3">
+            <div className="flex flex-col-reverse sm:flex-row gap-3 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => {
                   setShowLogForm(false);
                   setEditingId(null);
                 }}
-                className="min-h-[44px] px-5 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 cursor-pointer"
+                className="femora-btn-secondary femora-btn-sm femora-btn-block sm:w-auto px-5"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving || !newLog.start_date}
-                className="min-h-[44px] px-6 py-2.5 rounded-full bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                aria-busy={isSaving}
+                className="femora-btn-primary femora-btn-sm femora-btn-block sm:w-auto px-6"
               >
-                <Save className="w-4 h-4" aria-hidden="true" />
-                <span>{isSaving ? 'Saving...' : editingId ? 'Update Entry' : 'Save Entry'}</span>
+                {isSaving ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{editingId ? 'Update Entry' : 'Save Entry'}</span>
               </button>
             </div>
           </div>
@@ -650,8 +662,8 @@ export default function CycleTrackerPage({ onShowToast }) {
                     {isPeriod && (
                       <>
                         <span className="sm:hidden w-2 h-2 rounded-full bg-pink-600" aria-hidden="true" />
-                        <span className="hidden sm:flex items-center gap-0.5 text-[9px] font-bold text-pink-700">
-                          <Droplet className="w-2.5 h-2.5 fill-pink-500 text-pink-500" aria-hidden="true" />
+                        <span className="hidden sm:flex items-center gap-0.5 text-[11px] font-bold text-pink-700">
+                          <Droplet className="w-3 h-3 fill-pink-500 text-pink-500" aria-hidden="true" />
                           <span>{isPreview ? 'Preview' : 'Period'}</span>
                         </span>
                       </>
@@ -659,8 +671,8 @@ export default function CycleTrackerPage({ onShowToast }) {
                     {isPredicted && (
                       <>
                         <span className="sm:hidden w-2 h-2 rounded-full border border-pink-500 bg-pink-200" aria-hidden="true" />
-                        <span className="hidden sm:inline text-[8px] font-bold text-pink-600">
-                          Estimate
+                        <span className="hidden sm:inline text-[11px] font-bold text-pink-600">
+                          Est.
                         </span>
                       </>
                     )}
@@ -703,7 +715,7 @@ export default function CycleTrackerPage({ onShowToast }) {
                       <button
                         type="button"
                         onClick={() => handleStartEditLog(selectedDayInfo.status.rawLog)}
-                        className="min-h-[36px] px-3 py-1 bg-white hover:bg-pink-100 text-pink-800 font-bold border border-pink-300 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                        className="femora-btn-secondary femora-btn-sm rounded-lg px-3 py-1 bg-white hover:bg-pink-100 text-pink-800 border-pink-300"
                       >
                         <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Edit Entry</span>
@@ -802,7 +814,7 @@ export default function CycleTrackerPage({ onShowToast }) {
                   <div className="flex justify-between items-center gap-2">
                     <span className="text-xs font-bold text-slate-800">{phase.name}</span>
                     {phase.active && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 bg-teal-700 text-white rounded-full">
+                      <span className="text-[11px] font-bold px-2 py-0.5 bg-teal-700 text-white rounded-full">
                         Current Estimate
                       </span>
                     )}
@@ -829,7 +841,7 @@ export default function CycleTrackerPage({ onShowToast }) {
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(true)}
-                  className="min-h-[36px] px-2 text-xs font-bold text-rose-600 hover:text-rose-800 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="femora-btn-danger femora-btn-sm px-3"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Clear All</span>
@@ -837,19 +849,19 @@ export default function CycleTrackerPage({ onShowToast }) {
               )}
 
               {confirmClearAll && (
-                <div className="flex items-center gap-2 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-200">
-                  <span className="text-[11px] font-semibold text-rose-800">Reset all?</span>
+                <div className="flex flex-wrap items-center gap-2 bg-rose-50 p-2 rounded-xl border border-rose-200">
+                  <span className="text-[11px] font-semibold text-rose-800 px-1">Reset all?</span>
                   <button
                     type="button"
                     onClick={handleClearAllLogs}
-                    className="px-2 py-1 bg-rose-600 text-white text-[11px] font-bold rounded-lg hover:bg-rose-700"
+                    className="femora-btn-sm rounded-lg bg-rose-600 text-white font-bold hover:bg-rose-700 inline-flex items-center justify-center px-3"
                   >
                     Yes, Clear
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(false)}
-                    className="px-2 py-1 text-[11px] font-bold text-slate-600 hover:text-slate-900"
+                    className="femora-btn-secondary femora-btn-sm rounded-lg px-3"
                   >
                     Cancel
                   </button>
@@ -857,7 +869,7 @@ export default function CycleTrackerPage({ onShowToast }) {
               )}
             </div>
 
-            <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[min(380px,60dvh)] overflow-y-auto pr-1">
               {historyList.length > 0 ? (
                 historyList.map((h, idx) => (
                   <div key={h.id || idx} className="p-3 bg-slate-50 rounded-2xl flex flex-wrap justify-between items-center gap-2 text-xs">
@@ -873,7 +885,7 @@ export default function CycleTrackerPage({ onShowToast }) {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-1 bg-white font-bold rounded-lg border border-slate-200 text-slate-700">
                         {h.length || h.cycle_length || 28}d cycle
                       </span>
@@ -881,26 +893,26 @@ export default function CycleTrackerPage({ onShowToast }) {
                         type="button"
                         onClick={() => handleStartEditLog(h)}
                         aria-label={`Edit cycle starting ${h.start_date}`}
-                        className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-500 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+                        className="femora-btn-icon hover:bg-teal-50"
                       >
                         <Edit3 className="w-4 h-4" aria-hidden="true" />
                       </button>
 
                       {confirmDeleteId === h.id ? (
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleDeleteCycle(h.id)}
-                            className="px-2 py-1 bg-rose-600 text-white font-bold rounded-lg text-[11px]"
+                            className="femora-btn-danger femora-btn-sm rounded-lg bg-rose-600 text-white hover:bg-rose-700 px-3"
                           >
                             Delete
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-1.5 py-1 text-slate-600 font-semibold text-[11px]"
+                            className="femora-btn-secondary femora-btn-sm rounded-lg px-3"
                           >
-                            No
+                            Cancel
                           </button>
                         </div>
                       ) : (
@@ -908,7 +920,7 @@ export default function CycleTrackerPage({ onShowToast }) {
                           type="button"
                           onClick={() => setConfirmDeleteId(h.id)}
                           aria-label={`Delete cycle starting ${h.start_date}`}
-                          className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          className="femora-btn-icon hover:text-rose-600 hover:bg-rose-50"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>

@@ -238,7 +238,7 @@ export default function AnalyticsPage({ setCurrentRoute }) {
             <button
               type="button"
               onClick={() => setCurrentRoute && setCurrentRoute('symptoms')}
-              className="min-h-[44px] px-6 py-3 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-all shadow-md cursor-pointer flex items-center gap-2"
+              className="femora-btn-primary femora-btn-sm px-6 py-3"
             >
               <PlusCircle className="w-4 h-4" aria-hidden="true" />
               <span>Log Symptoms</span>
@@ -246,7 +246,7 @@ export default function AnalyticsPage({ setCurrentRoute }) {
             <button
               type="button"
               onClick={() => setCurrentRoute && setCurrentRoute('lifestyle')}
-              className="min-h-[44px] px-6 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-all cursor-pointer"
+              className="femora-btn-secondary femora-btn-sm bg-slate-100 border-transparent hover:bg-slate-200 px-6 py-3"
             >
               Log Lifestyle Habits
             </button>

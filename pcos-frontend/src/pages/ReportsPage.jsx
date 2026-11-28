@@ -11,7 +11,8 @@ import {
   RefreshCw,
   Save,
   Trash2,
-  FileText
+  FileText,
+  Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
 import Logo from '../components/Logo';
@@ -185,24 +186,34 @@ export default function ReportsPage({ user, onShowToast }) {
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 text-white hover:bg-teal-800 text-xs font-bold transition-all shadow-md flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+            aria-busy={isExportingPdf}
+            className="femora-btn-primary femora-btn-sm rounded-xl px-4"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
-            <span>{isExportingPdf ? 'Generating PDF...' : 'Export PDF Report'}</span>
+            {isExportingPdf ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>Export PDF Report</span>
           </button>
           <button
             type="button"
             onClick={handleSaveSnapshot}
             disabled={isSavingSnapshot}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+            aria-busy={isSavingSnapshot}
+            className="femora-btn-soft femora-btn-sm rounded-xl px-4"
           >
-            <Save className="w-4 h-4" aria-hidden="true" />
-            <span>{isSavingSnapshot ? 'Saving...' : 'Save Snapshot'}</span>
+            {isSavingSnapshot ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            ) : (
+              <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>Save Snapshot</span>
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="femora-btn-secondary femora-btn-sm rounded-xl px-3.5"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />
             <span>Print</span>
@@ -210,7 +221,7 @@ export default function ReportsPage({ user, onShowToast }) {
           <button
             type="button"
             onClick={handleDownloadSummary}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="femora-btn-secondary femora-btn-sm rounded-xl px-3.5 text-slate-600"
           >
             <FileText className="w-4 h-4" aria-hidden="true" />
             <span>.TXT</span>
@@ -226,7 +237,7 @@ export default function ReportsPage({ user, onShowToast }) {
             <Logo size="lg" className="shadow-sm border border-slate-200" />
             <div>
               <div className="text-teal-800 font-extrabold text-lg tracking-tight">femora.</div>
-              <p className="text-[10px] font-semibold text-slate-500 lowercase tracking-wide">your cycle, your rhythm</p>
+              <p className="text-[11px] font-semibold text-slate-500 lowercase tracking-wide">your cycle, your rhythm</p>
             </div>
           </div>
           <div className="text-left sm:text-right text-xs text-slate-500 space-y-0.5">
@@ -251,7 +262,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Section 1: About Patient */}
         <div className="space-y-3 print-avoid-break">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-teal-700 text-white text-[10px] font-bold flex items-center justify-center">1</span>
+            <span className="w-6 h-6 rounded-full bg-teal-700 text-white text-[11px] font-bold flex items-center justify-center">1</span>
             <span>Patient Profile</span>
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
@@ -284,7 +295,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Section 2: Cycle Summary */}
         <div className="space-y-3 print-avoid-break">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
+            <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center">2</span>
             <span>Cycle History Summary</span>
           </h2>
           <div className="p-4 sm:p-5 rounded-2xl bg-rose-50/50 border border-rose-100 text-sm text-slate-700">
@@ -314,7 +325,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Section 3: Symptoms */}
         <div className="space-y-3 print-avoid-break">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">3</span>
+            <span className="w-6 h-6 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">3</span>
             <span>Reported Symptom Averages</span>
           </h2>
           {report?.top_symptoms && report.top_symptoms.length > 0 ? (
@@ -342,7 +353,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Section 4: Lifestyle Summary */}
         <div className="space-y-3 print-avoid-break">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-teal-600 text-white text-[10px] font-bold flex items-center justify-center">4</span>
+            <span className="w-6 h-6 rounded-full bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center">4</span>
             <span>Lifestyle Averages</span>
           </h2>
           {report?.lifestyle_summary ? (
@@ -373,7 +384,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Section 5: Screening Result */}
         <div className="space-y-3 print-avoid-break">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-purple-600 text-white text-[10px] font-bold flex items-center justify-center">5</span>
+            <span className="w-6 h-6 rounded-full bg-purple-600 text-white text-[11px] font-bold flex items-center justify-center">5</span>
             <span>Informational Risk &amp; Rotterdam Breakdown</span>
           </h2>
           <div className="p-4 sm:p-5 rounded-2xl bg-purple-50/50 border border-purple-100 text-xs text-slate-700 space-y-3">
@@ -413,7 +424,7 @@ export default function ReportsPage({ user, onShowToast }) {
         {/* Section 6: Lab Questions Checklist */}
         <div className="space-y-3 print-avoid-break">
           <h2 className="text-sm font-extrabold text-slate-800 flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">6</span>
+            <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center">6</span>
             <span>Tests to Discuss with a Clinician</span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -464,7 +475,7 @@ export default function ReportsPage({ user, onShowToast }) {
                   type="button"
                   onClick={() => handleDeleteSnapshot(r.id)}
                   aria-label={`Delete snapshot ${r.title}`}
-                  className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                  className="femora-btn-icon hover:text-rose-600 hover:bg-rose-50 shrink-0"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>

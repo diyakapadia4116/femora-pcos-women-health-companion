@@ -121,7 +121,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
         <button
           type="button"
           onClick={onOpenQuickLog}
-          className="min-h-[44px] px-5 py-3 rounded-full bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-95 flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          className="femora-btn-primary hover:shadow-teal-700/20 shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Log Daily Stats</span>
@@ -290,12 +290,12 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
 
           <div className="grid grid-cols-2 gap-2 text-xs pt-1 text-slate-600">
             <div className="bg-slate-50 p-2 rounded-xl">
-              <span className="text-slate-400 block text-[10px]">Steps</span>
-              <strong>{stepsCount ?? '—'}</strong>
+              <span className="text-slate-400 block text-[11px]">Steps</span>
+              <strong className="tabular-nums">{stepsCount ?? '—'}</strong>
             </div>
             <div className="bg-slate-50 p-2 rounded-xl">
-              <span className="text-slate-400 block text-[10px]">Water</span>
-              <strong>{waterLiters !== null ? `${waterLiters}L` : '—'}</strong>
+              <span className="text-slate-400 block text-[11px]">Water</span>
+              <strong className="tabular-nums">{waterLiters !== null ? `${waterLiters}L` : '—'}</strong>
             </div>
           </div>
         </button>
@@ -392,7 +392,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
               <button
                 type="button"
                 onClick={() => setCurrentRoute('analytics')}
-                className="min-h-[44px] px-3 text-xs font-bold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
+                className="femora-btn-ghost femora-btn-sm px-3 hover:underline"
               >
                 <span>View Full Analytics</span>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -406,8 +406,8 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
                     key={idx}
                     className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-4 hover:bg-teal-50/40 transition-colors"
                   >
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 px-2 py-0.5 rounded-full bg-teal-100/60">
+                    <div className="space-y-1 min-w-0">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 px-2 py-0.5 rounded-full bg-teal-100/60">
                         {insight.tag}
                       </span>
                       <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed pt-1">
@@ -433,7 +433,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
                   <button
                     type="button"
                     onClick={onOpenQuickLog}
-                    className="min-h-[44px] px-5 py-2.5 rounded-full bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                    className="femora-btn-primary femora-btn-sm px-5 shadow-xs"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Log First Entry</span>
@@ -461,7 +461,7 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             <button
               type="button"
               onClick={() => setCurrentRoute(hasData ? 'personalized' : 'cycle')}
-              className="relative z-10 min-h-[44px] px-6 py-3 rounded-full bg-white text-teal-900 text-xs font-bold hover:bg-teal-50 transition-all shrink-0 shadow-md cursor-pointer inline-flex items-center gap-1.5"
+              className="relative z-10 femora-btn femora-btn-block sm:w-auto femora-btn-sm px-6 py-3 bg-white text-teal-900 hover:bg-teal-50 shrink-0 shadow-md"
             >
               <span>{hasData ? 'Open Wellness Plan' : 'Set Cycle Date'}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
