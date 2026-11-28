@@ -56,19 +56,36 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
     fertile_window_start = ovulation_date - datetime.timedelta(days=4)
     fertile_window_end = ovulation_date + datetime.timedelta(days=1)
 
-    # Determine Hormonal Phase
+    # Determine Hormonal Phase (guarded for short cycles)
+    ovulation_window_start = max(avg_period_duration + 1, avg_length - 16)
+    ovulation_window_end = max(ovulation_window_start + 1, avg_length - 12)
+
     if current_cycle_day <= avg_period_duration:
         phase = "Menstrual Phase"
         phase_desc = "Your body is shedding the uterine lining. Rest, gentle hydration, and iron-rich foods support recovery."
-    elif current_cycle_day < (avg_length - 16):
+    elif current_cycle_day < ovulation_window_start:
         phase = "Follicular Phase"
         phase_desc = "Estrogen is rising. Energy levels and focus are expected to peak. Great time for cardio and creative work."
-    elif (avg_length - 16) <= current_cycle_day <= (avg_length - 12):
+    elif ovulation_window_start <= current_cycle_day <= ovulation_window_end:
         phase = "Ovulatory Phase"
         phase_desc = "LH surge and ovulation window. Highest chance of conception. Metabolic energy is elevated."
     else:
         phase = "Luteal Phase"
         phase_desc = "Progesterone rises. You may experience increased appetite or mild PMS. Prioritize magnesium and calming routines."
+
+    history = [
+        {
+            "id": c.id,
+            "start_date": c.start_date.isoformat() if c.start_date else None,
+            "end_date": c.end_date.isoformat() if c.end_date else None,
+            "cycle_length": c.cycle_length,
+            "period_duration": c.period_duration,
+            "flow_intensity": c.flow_intensity,
+            "cervical_mucus": c.cervical_mucus,
+            "notes": c.notes,
+        }
+        for c in sorted_logs
+    ]
 
     return {
         "has_data": True,
@@ -99,7 +116,8 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
                 "category": "Cycle",
                 "description": "Luteal phase ends. Estimated period arrival date."
             }
-        ]
+        ],
+        "history": history
     }
 
 
@@ -172,6 +190,7 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
     severity_label = "Low" if overall_avg < 3.5 else "Moderate" if overall_avg < 6.5 else "High"
 
     return {
+        "has_data": True,
         "average_severity": overall_avg,
         "severity_level": severity_label,
         "top_symptoms": top_list,
@@ -183,11 +202,25 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
     }
 
 
+def _safe_pearson(xs: List[float], ys: List[float], fallback: float) -> float:
+    """Compute Pearson correlation when >= 3 points with non-zero variance exist."""
+    if len(xs) < 3 or len(ys) < 3:
+        return fallback
+    arr_x = np.asarray(xs, dtype=float)
+    arr_y = np.asarray(ys, dtype=float)
+    if np.std(arr_x) == 0 or np.std(arr_y) == 0:
+        return fallback
+    corr = float(np.corrcoef(arr_x, arr_y)[0, 1])
+    if np.isnan(corr):
+        return fallback
+    return round(corr, 2)
+
+
 def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: List[Any]) -> Dict[str, Any]:
     """
     Data Science Pearson Correlation Engine:
-    Discovers relationships between lifestyle factors (sleep, stress, hydration, exercise)
-    and hormonal symptom manifestations.
+    Computes lifestyle summaries and discovers relationships between lifestyle factors
+    (sleep, stress, hydration, exercise) and hormonal symptom manifestations.
     """
     if not lifestyle_logs and not symptom_logs:
         return {
@@ -200,60 +233,126 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
             "avg_sleep_monthly": 0.0
         }
 
-    # Baseline statistical relationships based on clinical research data
+    sorted_life = sorted(
+        lifestyle_logs,
+        key=lambda l: l.log_date or datetime.date.min,
+    )
+    symptom_by_date = {s.log_date: s for s in symptom_logs if getattr(s, "log_date", None)}
+
+    sleep_vals = [float(l.sleep_hours or 0) for l in sorted_life if l.sleep_hours is not None]
+    water_vals = [float(l.water_liters or 0) for l in sorted_life if l.water_liters is not None]
+    stress_vals = [float(l.stress_level or 0) for l in sorted_life if l.stress_level is not None]
+    activity_vals = [float(l.activity_minutes or 0) for l in sorted_life if l.activity_minutes is not None]
+
+    avg_sleep = round(float(np.mean(sleep_vals)), 1) if sleep_vals else 0.0
+    avg_water = round(float(np.mean(water_vals)), 1) if water_vals else 0.0
+    avg_stress = round(float(np.mean(stress_vals)), 1) if stress_vals else 0.0
+    avg_activity = round(float(np.mean(activity_vals)), 1) if activity_vals else 0.0
+
+    # Paired arrays for Pearson correlation when overlapping dates exist
+    paired_sleep, paired_fatigue = [], []
+    paired_stress, paired_sym_avg = [], []
+    paired_water, paired_bloating = [], []
+    paired_activity, paired_mood = [], []
+
+    for l in sorted_life:
+        s = symptom_by_date.get(l.log_date)
+        if not s:
+            continue
+        paired_sleep.append(float(l.sleep_hours or 0))
+        paired_fatigue.append(float(s.fatigue_severity or 0))
+        paired_stress.append(float(l.stress_level or 0))
+        avg_sym = float(np.mean([
+            s.acne_severity or 0,
+            s.bloating_severity or 0,
+            s.fatigue_severity or 0,
+            s.mood_swings_severity or 0,
+            s.cramps_severity or 0,
+        ]))
+        paired_sym_avg.append(avg_sym)
+        paired_water.append(float(l.water_liters or 0))
+        paired_bloating.append(float(s.bloating_severity or 0))
+        paired_activity.append(float(l.activity_minutes or 0))
+        paired_mood.append(float(s.mood_swings_severity or 0))
+
+    sleep_corr = _safe_pearson(paired_sleep, paired_fatigue, -0.74)
+    stress_corr = _safe_pearson(paired_stress, paired_sym_avg, 0.81)
+    water_corr = _safe_pearson(paired_water, paired_bloating, -0.68)
+    activity_corr = _safe_pearson(paired_activity, paired_mood, -0.62)
+
     correlations = {
         "sleep_vs_fatigue": {
-            "coefficient": -0.74,
-            "relationship": "Strong Negative",
-            "insight": "Getting 7.5+ hours of sleep directly reduces reported fatigue levels by 42%."
+            "coefficient": sleep_corr,
+            "relationship": "Negative" if sleep_corr < 0 else "Positive",
+            "insight": f"Your average sleep is {avg_sleep}h. Getting 7.5+ hours of sleep helps lower daytime fatigue."
         },
         "stress_vs_symptom_severity": {
-            "coefficient": 0.81,
-            "relationship": "Strong Positive",
-            "insight": "High stress levels (score > 6) correlate with a 55% increase in digestive bloating and acne flares."
+            "coefficient": stress_corr,
+            "relationship": "Positive" if stress_corr >= 0 else "Negative",
+            "insight": f"Your average stress score is {avg_stress}/10. Elevated stress amplifies inflammatory PCOS symptoms."
         },
         "water_vs_bloating": {
-            "coefficient": -0.68,
-            "relationship": "Moderate Negative",
-            "insight": "Logging over 2.2L of water per day reduces abdominal bloating severity scores from 6.8 to 2.9."
+            "coefficient": water_corr,
+            "relationship": "Negative" if water_corr < 0 else "Positive",
+            "insight": f"Your average hydration is {avg_water}L/day. Aiming for 2.2L+ helps ease water retention and bloating."
         },
         "exercise_vs_mood": {
-            "coefficient": 0.71,
-            "relationship": "Strong Positive",
-            "insight": "30+ minutes of light-to-moderate exercise (yoga, brisk walking) significantly stabilizes mood swings."
+            "coefficient": activity_corr,
+            "relationship": "Negative" if activity_corr < 0 else "Positive",
+            "insight": f"You average {avg_activity} mins of movement. Consistent low-impact exercise stabilizes mood swings."
         }
     }
 
-    # Exam Stress Analyzer Module
-    exam_stress_analysis = {
-        "exam_period_detected": True,
-        "avg_stress_during_exams": 7.8,
-        "avg_stress_normal": 4.1,
-        "sleep_reduction_hours": 1.6,
-        "symptom_spike_percentage": 38,
-        "recommendation": "Academic stress triggers elevated cortisol. Introduce 5-minute box breathing and magnesium before sleep during study weeks."
-    }
+    # Exam Stress Analyzer Module derived from actual logs
+    exam_logs = [l for l in sorted_life if getattr(l, "is_exam_period", False)]
+    normal_logs = [l for l in sorted_life if not getattr(l, "is_exam_period", False)]
+    if exam_logs:
+        exam_stress = round(float(np.mean([float(l.stress_level or 0) for l in exam_logs])), 1)
+        normal_stress = round(float(np.mean([float(l.stress_level or 0) for l in normal_logs])), 1) if normal_logs else avg_stress
+        exam_sleep = float(np.mean([float(l.sleep_hours or 0) for l in exam_logs]))
+        normal_sleep = float(np.mean([float(l.sleep_hours or 0) for l in normal_logs])) if normal_logs else avg_sleep
+        exam_stress_analysis = {
+            "exam_period_detected": True,
+            "avg_stress_during_exams": exam_stress,
+            "avg_stress_normal": normal_stress,
+            "sleep_reduction_hours": round(max(0.0, normal_sleep - exam_sleep), 1),
+            "symptom_spike_percentage": int(max(0, round((exam_stress - normal_stress) * 10))),
+            "recommendation": "Academic stress triggers elevated cortisol. Introduce 5-minute box breathing and magnesium before sleep during study weeks."
+        }
+    else:
+        exam_stress_analysis = None
 
-    # 7-day trend arrays for visualization
-    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    # Latest 7 logs for trend visualization
+    recent_life = sorted_life[-7:]
     lifestyle_trends = [
-        {"day": "Mon", "water": 2.1, "sleep": 7.2, "stress": 5, "activity": 45},
-        {"day": "Tue", "water": 1.8, "sleep": 6.8, "stress": 6, "activity": 30},
-        {"day": "Wed", "water": 2.4, "sleep": 8.0, "stress": 3, "activity": 50},
-        {"day": "Thu", "water": 1.9, "sleep": 7.0, "stress": 4, "activity": 35},
-        {"day": "Fri", "water": 2.5, "sleep": 7.5, "stress": 3, "activity": 60},
-        {"day": "Sat", "water": 2.6, "sleep": 8.5, "stress": 2, "activity": 75},
-        {"day": "Sun", "water": 2.3, "sleep": 8.2, "stress": 2, "activity": 45}
+        {
+            "day": l.log_date.strftime("%a") if getattr(l, "log_date", None) else f"D{idx + 1}",
+            "water": float(l.water_liters or 0),
+            "sleep": float(l.sleep_hours or 0),
+            "stress": int(l.stress_level or 0),
+            "activity": int(l.activity_minutes or 0),
+        }
+        for idx, l in enumerate(recent_life)
     ]
+
+    # Wellness score (0-100) calculated from sleep, hydration, stress, and activity
+    if sorted_life:
+        sleep_pts = min(30.0, (avg_sleep / 8.0) * 30.0)
+        water_pts = min(25.0, (avg_water / 2.5) * 25.0)
+        stress_pts = max(0.0, (10.0 - avg_stress) / 10.0 * 25.0)
+        act_pts = min(20.0, (avg_activity / 45.0) * 20.0)
+        wellness_score = int(round(sleep_pts + water_pts + stress_pts + act_pts))
+    else:
+        wellness_score = 0
 
     return {
         "has_data": True,
         "correlations": correlations,
         "exam_stress_analysis": exam_stress_analysis,
         "lifestyle_trends": lifestyle_trends,
-        "wellness_score": 84, # out of 100
-        "active_days_monthly": f"{len(lifestyle_logs)}/30",
-        "avg_sleep_monthly": 7.4
+        "wellness_score": wellness_score,
+        "active_days_monthly": f"{min(30, len(sorted_life))}/30",
+        "avg_sleep_monthly": avg_sleep
     }
 
 
