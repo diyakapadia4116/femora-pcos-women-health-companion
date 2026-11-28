@@ -1,150 +1,188 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Sparkles, Utensils, Dumbbell, Moon, Leaf,
-  Clock, CheckCircle2, AlertTriangle, TrendingUp, Heart, Droplet, Zap
-} from "lucide-react";
-import { api } from "../services/api";
+  Utensils,
+  Dumbbell,
+  Moon,
+  Leaf,
+  Clock,
+  AlertTriangle,
+  Zap,
+  Droplet,
+  Info,
+  Sparkles,
+  CheckCircle2
+} from 'lucide-react';
+import { api } from '../services/api';
 
-// ── meal data ─────────────────────────────────────────────────────────────────
 const MEALS = {
   veg: [
     {
-      meal: "Breakfast", time: "8:00 – 9:00 AM",
-      title: "Vegetable Oats Upma or Moong Dal Chilla",
-      desc: "A bowl of oats cooked with vegetables (carrots, peas, tomato) OR 2-3 moong dal chillas with mint chutney. Add a cup of spearmint tea.",
-      benefit: "Keeps your blood sugar steady in the morning and gives you energy without a crash."
+      meal: 'Breakfast',
+      time: '8:00 - 9:00 AM',
+      title: 'Vegetable Oats Upma or Moong Dal Chilla',
+      desc: 'Oats cooked with mixed vegetables or 2-3 moong dal chillas with mint chutney and a cup of herbal tea.',
+      benefit: 'Provides steady fiber and plant protein to avoid early morning blood sugar swings.'
     },
     {
-      meal: "Lunch", time: "12:30 – 1:30 PM",
-      title: "Dal, Sabzi, and Brown Rice or Roti",
-      desc: "1-2 small rotis or a small bowl of brown rice with any dal (masoor, moong, or chana) and a green sabzi like palak or bhindi.",
-      benefit: "Dal gives your body the protein it needs for healthy hormones. Green vegetables reduce bloating."
+      meal: 'Lunch',
+      time: '12:30 - 1:30 PM',
+      title: 'Lentil Dal, Green Vegetables & Whole Grains',
+      desc: '1-2 whole-wheat rotis or brown rice paired with dal (masoor, moong, or chana) and leafy greens.',
+      benefit: 'Balanced protein and fiber support satiety and steady energy through the afternoon.'
     },
     {
-      meal: "Afternoon Snack", time: "4:00 – 5:00 PM",
-      title: "Roasted Chana or Fruit with Seeds",
-      desc: "A small bowl of roasted chana (chickpeas) OR an apple or pear with a tablespoon of pumpkin seeds or walnuts.",
-      benefit: "Keeps energy up between meals and stops sugar cravings before dinner."
+      meal: 'Afternoon Snack',
+      time: '4:00 - 5:00 PM',
+      title: 'Roasted Chickpeas or Apple with Pumpkin Seeds',
+      desc: 'A small bowl of roasted chana OR sliced fruit with a tablespoon of pumpkin seeds or walnuts.',
+      benefit: 'Combines fiber and healthy fats to curb late-afternoon cravings.'
     },
     {
-      meal: "Dinner", time: "7:00 – 8:00 PM",
-      title: "Paneer Sabzi or Rajma with Salad",
-      desc: "Grilled or lightly cooked paneer with mixed vegetables OR a small bowl of rajma (kidney beans) curry. Add a fresh salad on the side.",
-      benefit: "Light but filling. Paneer and rajma are great for protein without spiking blood sugar."
+      meal: 'Dinner',
+      time: '7:00 - 8:00 PM',
+      title: 'Paneer or Kidney Beans with Fresh Salad',
+      desc: 'Lightly cooked paneer or rajma paired with roasted vegetables and a crisp green salad.',
+      benefit: 'Protein-rich evening meal without heavy refined carbohydrates.'
     }
   ],
   nonveg: [
     {
-      meal: "Breakfast", time: "8:00 – 9:00 AM",
-      title: "Boiled or Scrambled Eggs with Vegetables",
-      desc: "2 boiled or scrambled eggs with a handful of spinach, tomatoes, and half an avocado. Add a cup of spearmint tea on the side.",
-      benefit: "Eggs in the morning keep you full for hours and do not spike your blood sugar."
+      meal: 'Breakfast',
+      time: '8:00 - 9:00 AM',
+      title: 'Eggs with Spinach and Whole-Grain Toast',
+      desc: '2 boiled or scrambled eggs with sauteed spinach, tomatoes, and optional herbal tea.',
+      benefit: 'High morning protein supports stable satiety and steady focus.'
     },
     {
-      meal: "Lunch", time: "12:30 – 1:30 PM",
-      title: "Grilled Chicken or Fish with Dal and Salad",
-      desc: "A palm-sized piece of grilled chicken breast or fish with a small bowl of dal and a green salad with olive oil dressing.",
-      benefit: "Gives your body the good protein and healthy fats it needs to make balanced hormones."
+      meal: 'Lunch',
+      time: '12:30 - 1:30 PM',
+      title: 'Grilled Chicken or Fish with Lentils & Salad',
+      desc: 'Lean grilled chicken or fish served alongside dal and greens dressed with olive oil.',
+      benefit: 'Supplies protein and omega-3 fatty acids while maintaining a lower glycemic load.'
     },
     {
-      meal: "Afternoon Snack", time: "4:00 – 5:00 PM",
-      title: "Boiled Egg or Nuts and Berries",
-      desc: "1 boiled egg OR a handful of mixed nuts (almonds, walnuts) with half a cup of blueberries or strawberries.",
-      benefit: "Great for keeping energy up without a sugar crash before dinner."
+      meal: 'Afternoon Snack',
+      time: '4:00 - 5:00 PM',
+      title: 'Boiled Egg or Mixed Nuts with Berries',
+      desc: '1 boiled egg OR a small handful of almonds and walnuts paired with berries.',
+      benefit: 'Avoids refined sugar spikes between meals.'
     },
     {
-      meal: "Dinner", time: "7:00 – 8:00 PM",
-      title: "Grilled Fish or Chicken with Roasted Vegetables",
-      desc: "Grilled fish or chicken with roasted vegetables (broccoli, capsicum, sweet potato). Add a pinch of cinnamon to your meal or drink.",
-      benefit: "Cinnamon helps your body use sugar better, which is especially good for PCOS."
+      meal: 'Dinner',
+      time: '7:00 - 8:00 PM',
+      title: 'Baked Fish or Chicken with Roasted Vegetables',
+      desc: 'Grilled fish or chicken with broccoli, bell peppers, and moderate complex carbs.',
+      benefit: 'Light, nutrient-dense dinner supporting comfortable overnight digestion.'
     }
   ]
 };
 
-// ── fitness data ──────────────────────────────────────────────────────────────
 const getWorkoutSuggestion = (steps, stress, fatigue) => {
-  if (fatigue >= 7 || stress >= 7) return "gentle";
-  if (steps >= 8000) return "strength";
-  return "walking";
+  if (fatigue >= 7 || stress >= 7) return 'gentle';
+  if (steps >= 8000) return 'strength';
+  return 'walking';
 };
 
-// ── PersonalizedPathPage ──────────────────────────────────────────────────────
-export default function PersonalizedPathPage({ user, onShowToast }) {
-  const [activeTab, setActiveTab] = useState("nutrition");
+export default function PersonalizedPathPage({ onShowToast }) {
+  const [activeTab, setActiveTab] = useState('nutrition');
   const [dietPref, setDietPref] = useState(
-    () => localStorage.getItem("pcos_diet_pref") || "veg"
+    () => localStorage.getItem('pcos_diet_pref') || 'veg'
   );
   const [dashboard, setDashboard] = useState(null);
   const [lifestyle, setLifestyle] = useState(null);
+  const [recommendations, setRecommendations] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // fetch user data
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const d = await api.getDashboardSummary();
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [d, recs] = await Promise.all([
+        api.getDashboardSummary().catch(() => null),
+        api.getRecommendations().catch(() => [])
+      ]);
+      if (d) {
         setDashboard(d);
-        if (d?.today_lifestyle) setLifestyle(d.today_lifestyle);
-      } catch (e) { /* no data yet */ }
-    };
-    load();
+        if (d.today_lifestyle) setLifestyle(d.today_lifestyle);
+      }
+      if (Array.isArray(recs)) setRecommendations(recs);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const saveDietPref = (pref) => {
     setDietPref(pref);
-    localStorage.setItem("pcos_diet_pref", pref);
-    if (onShowToast) onShowToast(`Diet preference saved: ${pref === "veg" ? "Vegetarian" : "Non-Vegetarian"}`);
+    localStorage.setItem('pcos_diet_pref', pref);
+    if (onShowToast) {
+      onShowToast(`Dietary preference updated: ${pref === 'veg' ? 'Vegetarian' : 'Non-Vegetarian'}`);
+    }
   };
 
-  // derive personalized signals from daily data
   const sleepHrs = lifestyle?.sleep_hours ?? null;
   const stressScore = lifestyle?.stress_score ?? null;
   const waterL = lifestyle?.water_liters ?? null;
   const steps = lifestyle?.steps ? Number(lifestyle.steps) : null;
   const activeSymptoms = Array.isArray(dashboard?.active_symptoms) ? dashboard.active_symptoms : [];
-  const hasBloating = activeSymptoms.some(s => s.name?.toLowerCase().includes("bloat"));
-  const hasFatigue = activeSymptoms.some(s => s.name?.toLowerCase().includes("fatig") || s.name?.toLowerCase().includes("tired"));
-  const hasAcne = activeSymptoms.some(s => s.name?.toLowerCase().includes("acne") || s.name?.toLowerCase().includes("skin"));
+  const hasBloating = activeSymptoms.some((s) => s.name?.toLowerCase().includes('bloat'));
+  const hasFatigue = activeSymptoms.some((s) => s.name?.toLowerCase().includes('fatig') || s.name?.toLowerCase().includes('tired'));
+  const hasAcne = activeSymptoms.some((s) => s.name?.toLowerCase().includes('acne') || s.name?.toLowerCase().includes('skin'));
   const cyclePhase = dashboard?.cycle?.current_phase || null;
   const cycleDay = dashboard?.cycle?.current_day || null;
 
   const workoutType = getWorkoutSuggestion(steps, stressScore, hasFatigue ? 8 : 3);
-  const meals = MEALS[dietPref];
+  const meals = MEALS[dietPref] || MEALS.veg;
+
+  if (loading && !dashboard && recommendations.length === 0) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
+        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+        <div className="h-12 w-full max-w-md bg-white rounded-2xl border border-slate-200/80" />
+        <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
-
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
+      <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
         <span className="text-xs font-bold uppercase tracking-wider text-rose-700 px-3 py-1 bg-rose-50 rounded-full border border-rose-100">
-          Just For You
+          Lifestyle Guidance
         </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">
-          Your Personal Wellness Plan
+          Personalized Wellness Guide
         </h1>
-        <p className="text-sm text-slate-500">
-          Tips for food, movement, rest, and supplements — updated based on what you logged today.
-          {cyclePhase && <span className="ml-1 font-semibold text-teal-700">You are in your <span className="underline underline-offset-2">{cyclePhase}</span>{cycleDay ? ` (Day ${cycleDay})` : ""}.</span>}
+        <p className="text-xs sm:text-sm text-slate-500">
+          Practical meal ideas, activity options, sleep routines, and discussion topics tailored to your logged context. Not medical advice.
+          {cyclePhase && (
+            <span className="ml-1 font-semibold text-teal-700">
+              Current phase estimate: {cyclePhase}{cycleDay ? ` (Day ${cycleDay})` : ''}.
+            </span>
+          )}
         </p>
 
-        {/* Personalized insight banner from today's data */}
         {dashboard?.has_data && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             {sleepHrs !== null && (
-              <div className={`p-3 rounded-2xl flex items-center gap-2 text-xs font-medium ${sleepHrs < 6 ? "bg-rose-50 border border-rose-100 text-rose-800" : "bg-emerald-50 border border-emerald-100 text-emerald-800"}`}>
-                <Moon className="w-4 h-4 shrink-0" />
-                <span>{sleepHrs < 6 ? `You only slept ${sleepHrs} hrs last night. Rest more today.` : `Good! You slept ${sleepHrs} hrs last night.`}</span>
+              <div className={`p-3 rounded-2xl flex items-center gap-2 text-xs font-medium ${sleepHrs < 6 ? 'bg-rose-50 border border-rose-100 text-rose-800' : 'bg-emerald-50 border border-emerald-100 text-emerald-800'}`}>
+                <Moon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{sleepHrs < 6 ? `Logged sleep: ${sleepHrs} hrs. Consider prioritizing earlier rest.` : `Logged sleep: ${sleepHrs} hrs.`}</span>
               </div>
             )}
             {stressScore !== null && (
-              <div className={`p-3 rounded-2xl flex items-center gap-2 text-xs font-medium ${stressScore >= 7 ? "bg-amber-50 border border-amber-100 text-amber-800" : "bg-teal-50 border border-teal-100 text-teal-800"}`}>
-                <Zap className="w-4 h-4 shrink-0" />
-                <span>{stressScore >= 7 ? "High stress today. Take it easy and try the breathing exercise." : "Your stress is manageable today. Great!"}</span>
+              <div className={`p-3 rounded-2xl flex items-center gap-2 text-xs font-medium ${stressScore >= 7 ? 'bg-amber-50 border border-amber-100 text-amber-800' : 'bg-teal-50 border border-teal-100 text-teal-800'}`}>
+                <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{stressScore >= 7 ? 'Elevated stress logged. Gentle movement and rest may help.' : 'Stress score is within moderate/calm range.'}</span>
               </div>
             )}
             {waterL !== null && (
-              <div className={`p-3 rounded-2xl flex items-center gap-2 text-xs font-medium ${waterL < 2 ? "bg-sky-50 border border-sky-100 text-sky-800" : "bg-teal-50 border border-teal-100 text-teal-800"}`}>
-                <Droplet className="w-4 h-4 shrink-0" />
-                <span>{waterL < 2 ? `Only ${waterL}L water so far. Try to reach 2.5L today.` : `Great hydration! ${waterL}L water today.`}</span>
+              <div className={`p-3 rounded-2xl flex items-center gap-2 text-xs font-medium ${waterL < 2 ? 'bg-sky-50 border border-sky-100 text-sky-800' : 'bg-teal-50 border border-teal-100 text-teal-800'}`}>
+                <Droplet className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{waterL < 2 ? `Hydration logged at ${waterL}L. Consider steady water intake.` : `Hydration logged: ${waterL}L.`}</span>
               </div>
             )}
           </div>
@@ -152,104 +190,136 @@ export default function PersonalizedPathPage({ user, onShowToast }) {
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex flex-wrap gap-3">
+      <div role="tablist" aria-label="Wellness plan sections" className="flex flex-wrap gap-2.5 sm:gap-3">
         {[
-          { id: "nutrition", label: "What to Eat", icon: Utensils },
-          { id: "fitness", label: "How to Move", icon: Dumbbell },
-          { id: "stress", label: "Rest & Stress", icon: Moon },
-          { id: "supplements", label: "Helpful Supplements", icon: Leaf },
+          { id: 'nutrition', label: 'Nutrition', icon: Utensils },
+          { id: 'fitness', label: 'Movement', icon: Dumbbell },
+          { id: 'stress', label: 'Sleep & Stress', icon: Moon },
+          { id: 'supplements', label: 'Evidence Notes', icon: Leaf },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all ${isActive ? "bg-teal-700 text-white shadow-md shadow-teal-700/20" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}
+              className={`min-h-[44px] flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-teal-700 text-white shadow-md shadow-teal-700/20'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" aria-hidden="true" />
               <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* ── WHAT TO EAT ────────────────────────────────────────────────────── */}
-      {activeTab === "nutrition" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-
-            {/* Veg / Non-Veg toggle */}
+      {/* NUTRITION TAB */}
+      {activeTab === 'nutrition' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+          <div className="lg:col-span-8 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">A Simple Meal Guide for Today</h3>
-              <p className="text-xs text-slate-500 mt-1">These foods are gentle on your hormones and help keep your energy steady. Choose your food preference below:</p>
-              <div className="flex gap-3 mt-3">
+              <h2 className="text-lg font-bold text-slate-900">Sample Low-GI Daily Meal Structure</h2>
+              <p className="text-xs text-slate-500 mt-1">Select a dietary preference to customize examples:</p>
+              <div className="flex flex-wrap gap-3 mt-3">
                 <button
-                  onClick={() => saveDietPref("veg")}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border transition-all ${dietPref === "veg" ? "bg-emerald-600 text-white border-emerald-600 shadow" : "bg-white text-slate-600 border-slate-200 hover:border-emerald-400"}`}
+                  type="button"
+                  onClick={() => saveDietPref('veg')}
+                  aria-pressed={dietPref === 'veg'}
+                  className={`min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    dietPref === 'veg' ? 'bg-emerald-600 text-white border-emerald-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'
+                  }`}
                 >
-                  🥦 Vegetarian
+                  <Leaf className="w-4 h-4" aria-hidden="true" />
+                  <span>Vegetarian</span>
                 </button>
                 <button
-                  onClick={() => saveDietPref("nonveg")}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border transition-all ${dietPref === "nonveg" ? "bg-rose-600 text-white border-rose-600 shadow" : "bg-white text-slate-600 border-slate-200 hover:border-rose-400"}`}
+                  type="button"
+                  onClick={() => saveDietPref('nonveg')}
+                  aria-pressed={dietPref === 'nonveg'}
+                  className={`min-h-[44px] flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    dietPref === 'nonveg' ? 'bg-rose-600 text-white border-rose-600 shadow' : 'bg-white text-slate-600 border-slate-200 hover:border-rose-400'
+                  }`}
                 >
-                  🍗 Non-Vegetarian
+                  <Utensils className="w-4 h-4" aria-hidden="true" />
+                  <span>Non-Vegetarian</span>
                 </button>
               </div>
             </div>
 
-            {/* Symptom-based food note */}
             {(hasBloating || hasAcne) && (
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100 text-xs text-amber-800 space-y-1">
-                <div className="font-bold">&#x26A0;&#xFE0F; Based on your symptoms today:</div>
-                {hasBloating && <div>&#x2022; You have bloating — avoid raw onion, beans, and fizzy drinks today. Eat smaller meals.</div>}
-                {hasAcne && <div>&#x2022; You have skin breakouts — stay away from fried food, dairy, and sweets today.</div>}
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100 text-xs text-amber-900 space-y-1.5">
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+                  <span>Symptom-Aware Food Notes</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-1">
+                  {hasBloating && <li>Bloating logged: smaller portions, warm cooked vegetables, and limiting carbonated drinks may improve comfort.</li>}
+                  {hasAcne && <li>Acne breakouts logged: pairing carbohydrates with fiber/protein and limiting high-sugar foods may help stabilize glycemic load.</li>}
+                </ul>
               </div>
             )}
 
-            {/* Meals list */}
             <div className="space-y-4">
               {meals.map((item, idx) => (
                 <div key={idx} className="p-5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 hover:border-teal-200 transition-colors">
-                  <div className="flex justify-between items-center">
+                  <div className="flex justify-between items-center gap-2">
                     <span className="text-[11px] font-bold text-teal-700 uppercase tracking-wider">{item.meal}</span>
-                    <span className="text-[10px] font-semibold text-slate-400 flex items-center gap-1"><Clock className="w-3 h-3" />{item.time}</span>
+                    <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" aria-hidden="true" />
+                      <span>{item.time}</span>
+                    </span>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
+                  <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                  <p className="text-[11px] text-teal-800 font-medium pt-1">&#x2728; {item.benefit}</p>
+                  <p className="text-[11px] text-teal-800 font-medium pt-1">Note: {item.benefit}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Seed Cycling Guide */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-              <h4 className="text-sm font-bold text-slate-900">Seed Cycling: A Simple Natural Tip</h4>
+            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">Seed Rotation Example</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Eating certain seeds at different parts of your cycle may help balance your hormones gently:
+                Common culinary fiber and seed additions organized by phase window:
               </p>
-              <div className={`p-4 rounded-2xl space-y-2 ${!cycleDay || cycleDay <= 14 ? "bg-teal-50/70 border border-teal-200/80" : "bg-slate-50 border border-slate-200"}`}>
-                <span className="text-[11px] font-bold text-teal-800 uppercase">Days 1 to 14 {(!cycleDay || cycleDay <= 14) && cycleDay ? "← You are here" : ""}</span>
-                <h5 className="text-xs font-bold text-slate-900">Flaxseeds + Pumpkin Seeds</h5>
-                <p className="text-xs text-slate-600 leading-relaxed">1 tablespoon of each daily — add to yogurt, smoothie, or sprinkle on food. Helps balance estrogen.</p>
+              <div className={`p-4 rounded-2xl space-y-2 ${!cycleDay || cycleDay <= 14 ? 'bg-teal-50/70 border border-teal-200/80' : 'bg-slate-50 border border-slate-200'}`}>
+                <span className="text-[11px] font-bold text-teal-800 uppercase">
+                  Days 1 to 14 {cycleDay && cycleDay <= 14 ? '(Current window)' : ''}
+                </span>
+                <h4 className="text-xs font-bold text-slate-900">Flaxseeds &amp; Pumpkin Seeds</h4>
+                <p className="text-xs text-slate-600 leading-relaxed">1 tablespoon added to breakfast or salads provides dietary lignans, fiber, and zinc.</p>
               </div>
-              <div className={`p-4 rounded-2xl space-y-2 ${cycleDay && cycleDay > 14 ? "bg-rose-50/70 border border-rose-200/80" : "bg-slate-50 border border-slate-200"}`}>
-                <span className="text-[11px] font-bold text-slate-500 uppercase">Days 15 onwards {cycleDay && cycleDay > 14 ? "← You are here" : ""}</span>
-                <h5 className="text-xs font-bold text-slate-800">Sesame Seeds + Sunflower Seeds</h5>
-                <p className="text-xs text-slate-500 leading-relaxed">Switch to 1 tablespoon of each per day. Supports progesterone for better mood and cycle regularity.</p>
+              <div className={`p-4 rounded-2xl space-y-2 ${cycleDay && cycleDay > 14 ? 'bg-rose-50/70 border border-rose-200/80' : 'bg-slate-50 border border-slate-200'}`}>
+                <span className="text-[11px] font-bold text-slate-600 uppercase">
+                  Days 15 onwards {cycleDay && cycleDay > 14 ? '(Current window)' : ''}
+                </span>
+                <h4 className="text-xs font-bold text-slate-800">Sesame &amp; Sunflower Seeds</h4>
+                <p className="text-xs text-slate-600 leading-relaxed">Provides vitamin E, magnesium, and healthy fats as part of regular meals.</p>
               </div>
-              <p className="text-[11px] text-slate-400 italic">This is a gentle natural approach, not a replacement for medical advice.</p>
+              <p className="text-[11px] text-slate-500">Culinary habit only; not a substitute for clinical therapy.</p>
             </div>
 
-            {/* What to avoid card */}
-            <div className="bg-white p-6 rounded-3xl border border-rose-100 shadow-xs space-y-3">
-              <h4 className="text-sm font-bold text-rose-800">Foods to Avoid with PCOS</h4>
+            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-rose-100 shadow-xs space-y-3">
+              <h3 className="text-sm font-bold text-rose-800">Foods to Moderate</h3>
               <ul className="space-y-2 text-xs text-slate-600">
-                {["Sugary drinks and juices", "White bread, maida, and refined flour", "Packaged and processed snacks", "Fried food (samosa, chips, etc.)", "Too much dairy (especially full-fat)", "Alcohol"].map((f, i) => (
-                  <li key={i} className="flex items-center gap-2"><AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />{f}</li>
+                {[
+                  'Sugar-sweetened beverages and juices',
+                  'Refined white-flour pastries and breads',
+                  'Ultra-processed packaged snacks',
+                  'Deep-fried foods',
+                  'Excessive alcohol intake'
+                ].map((f, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
+                    <span>{f}</span>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -257,139 +327,176 @@ export default function PersonalizedPathPage({ user, onShowToast }) {
         </div>
       )}
 
-      {/* ── HOW TO MOVE ─────────────────────────────────────────────────────── */}
-      {activeTab === "fitness" && (
+      {/* FITNESS TAB */}
+      {activeTab === 'fitness' && (
         <div className="space-y-6">
-          {/* Personalized workout tip */}
-          {dashboard?.has_data ? (
-            <div className={`p-5 rounded-2xl border text-sm font-medium ${workoutType === "gentle"
-              ? "bg-indigo-50 border-indigo-100 text-indigo-800"
-              : workoutType === "strength"
-                ? "bg-teal-50 border-teal-100 text-teal-800"
-                : "bg-emerald-50 border-emerald-100 text-emerald-800"
-              }`}>
-              {workoutType === "gentle" && "Based on your logs today (high stress or tiredness), we suggest gentle movement like yoga or a slow walk — not a hard workout. Rest is also progress!"}
-              {workoutType === "strength" && "You are already moving well (high step count)! Today is a great day to add some light strength exercises to build on your momentum."}
-              {workoutType === "walking" && "Based on your step count today, a 30-minute walk would be a great addition. It is one of the most helpful exercises for PCOS."}
-            </div>
-          ) : (
-            <div className="p-5 rounded-2xl bg-teal-50 border border-teal-100">
-              <p className="text-sm text-teal-800 font-medium">&#x1F4AA; Exercise is one of the best things you can do for PCOS. Gentle and consistent movement is better than intense workouts. Start small!</p>
-            </div>
-          )}
+          <div className={`p-5 rounded-2xl border text-xs sm:text-sm font-medium ${
+            workoutType === 'gentle'
+              ? 'bg-indigo-50 border-indigo-100 text-indigo-800'
+              : workoutType === 'strength'
+              ? 'bg-teal-50 border-teal-100 text-teal-800'
+              : 'bg-emerald-50 border-emerald-100 text-emerald-800'
+          }`}>
+            {dashboard?.has_data ? (
+              <>
+                {workoutType === 'gentle' && 'Higher fatigue or stress was recently logged. Gentle mobility, restorative stretching, or an easy walk are prioritized over intense training.'}
+                {workoutType === 'strength' && 'Consistent daily movement logged. Light resistance training helps support muscle glucose uptake.'}
+                {workoutType === 'walking' && 'A steady 30-minute walk (especially after a meal) is a practical baseline activity for PCOS management.'}
+              </>
+            ) : (
+              'Consistent, moderate movement supports overall energy and metabolic health without overtaxing recovery.'
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === "strength" ? "border-teal-300 ring-2 ring-teal-100" : "border-slate-200/80"}`}>
-              <div className="flex justify-between items-center">
-                <div className="text-xs font-bold text-teal-700 uppercase tracking-wider">Option 1: Strength</div>
-                {workoutType === "strength" && <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">Recommended Today</span>}
+            <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'strength' ? 'border-teal-300 ring-2 ring-teal-100' : 'border-slate-200/80'}`}>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">Option 1: Strength</span>
+                {workoutType === 'strength' && <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">Suggested</span>}
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Bodyweight Exercises at Home</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">Squats, lunges, glute bridges, and push-ups. Do 3 sets of 10 each. You do not need a gym — a mat at home is enough.</p>
-              <div className="p-3 bg-teal-50 rounded-xl text-xs text-teal-800 font-medium">&#x1F525; Best in the first two weeks of your cycle when energy is higher.</div>
+              <h3 className="text-lg font-bold text-slate-900">Home Resistance Exercises</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">Bodyweight squats, lunges, glute bridges, and wall/mat push-ups for 20-30 minutes, 2-3 times per week.</p>
+              <div className="p-3 bg-teal-50 rounded-xl text-xs text-teal-800 font-medium">Focus: Building lean muscle supports insulin sensitivity.</div>
             </div>
 
-            <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === "walking" ? "border-emerald-300 ring-2 ring-emerald-100" : "border-slate-200/80"}`}>
-              <div className="flex justify-between items-center">
-                <div className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Option 2: Walking</div>
-                {workoutType === "walking" && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Recommended Today</span>}
+            <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'walking' ? 'border-emerald-300 ring-2 ring-emerald-100' : 'border-slate-200/80'}`}>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Option 2: Walking</span>
+                {workoutType === 'walking' && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Suggested</span>}
               </div>
-              <h3 className="text-lg font-bold text-slate-900">A 30-Minute Walk Every Day</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">Walking at a comfortable pace for 30 minutes helps your hormones, reduces bloating, and makes your periods more regular. Try after lunch or dinner.</p>
-              <div className="p-3 bg-emerald-50 rounded-xl text-xs text-emerald-800 font-medium">&#x1F33F; Walking after meals helps your body process food and keeps blood sugar steady.</div>
+              <h3 className="text-lg font-bold text-slate-900">Daily 30-Minute Walk</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">Comfortable-pace walking after lunch or dinner supports digestion and steady blood sugar without high physical strain.</p>
+              <div className="p-3 bg-emerald-50 rounded-xl text-xs text-emerald-800 font-medium">Focus: Easy to maintain consistently across cycle phases.</div>
             </div>
 
-            <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === "gentle" ? "border-purple-300 ring-2 ring-purple-100" : "border-slate-200/80"}`}>
-              <div className="flex justify-between items-center">
-                <div className="text-xs font-bold text-purple-700 uppercase tracking-wider">Option 3: Gentle Yoga</div>
-                {workoutType === "gentle" && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">Recommended Today</span>}
+            <div className={`p-6 bg-white rounded-3xl border shadow-xs space-y-4 ${workoutType === 'gentle' ? 'border-purple-300 ring-2 ring-purple-100' : 'border-slate-200/80'}`}>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-xs font-bold text-purple-700 uppercase tracking-wider">Option 3: Mobility</span>
+                {workoutType === 'gentle' && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">Suggested</span>}
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Gentle Yoga or Stretching</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">Simple yoga poses or a 15-minute stretch. Great on low-energy or high-stress days, and around your period. Helps with bloating and back pain.</p>
-              <div className="p-3 bg-purple-50 rounded-xl text-xs text-purple-800 font-medium">&#x1F9D8; Yoga lowers stress hormones, which is very helpful for PCOS.</div>
+              <h3 className="text-lg font-bold text-slate-900">Restorative Yoga &amp; Stretching</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">15-20 minutes of gentle hip/back stretches during higher fatigue, cramping, or high-stress weeks.</p>
+              <div className="p-3 bg-purple-50 rounded-xl text-xs text-purple-800 font-medium">Focus: Supports recovery and relaxation.</div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── REST AND STRESS ──────────────────────────────────────────────────── */}
-      {activeTab === "stress" && (
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+      {/* STRESS & SLEEP TAB */}
+      {activeTab === 'stress' && (
+        <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">How to Rest Better and Stress Less</h3>
-            <p className="text-xs text-slate-500 mt-1">Stress and poor sleep make PCOS symptoms much worse. These small daily habits can make a big difference.</p>
+            <h2 className="text-lg font-bold text-slate-900">Sleep Hygiene &amp; Stress Management</h2>
+            <p className="text-xs text-slate-500 mt-1">Consistent sleep schedules and brief calming breaks support daily recovery.</p>
           </div>
 
           {stressScore !== null && stressScore >= 7 && (
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium">
-              &#x26A0;&#xFE0F; Your stress score today is {stressScore}/10. Please try the breathing exercise below before bed tonight. High stress raises hormones that worsen PCOS.
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+              <span>Your latest stress log is {stressScore}/10. Consider taking a brief breathing pause and protecting tonight&apos;s sleep schedule.</span>
             </div>
           )}
 
           {sleepHrs !== null && sleepHrs < 6 && (
-            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
-              &#x1F6CF;&#xFE0F; You only slept {sleepHrs} hours last night. PCOS symptoms like acne and bloating get worse with poor sleep. Try to be in bed by 10:30 PM tonight.
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 font-medium flex items-center gap-2">
+              <Moon className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
+              <span>Your latest sleep log is {sleepHrs} hours. Aiming for a steady 7-8 hour sleep routine helps reduce next-day fatigue.</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-2">
-              <h4 className="text-xs font-bold text-indigo-800 uppercase tracking-wider">A Breathing Exercise for Calm</h4>
-              <p className="text-xs text-slate-700 leading-relaxed">Try this before bed: breathe in through your nose for 4 seconds, hold for 7 seconds, then breathe out slowly for 8 seconds. Repeat 4 times. Simple but very effective.</p>
-              <p className="text-[11px] text-indigo-600 font-medium">&#x1F4A4; Do this every night before sleeping</p>
+              <h3 className="text-xs font-bold text-indigo-800 uppercase tracking-wider">Slow Breathing Break</h3>
+              <p className="text-xs text-slate-700 leading-relaxed">Inhale gently for 4 seconds and exhale slowly for 6-8 seconds for 3-5 minutes before bed to support wind-down.</p>
+              <p className="text-[11px] text-indigo-700 font-semibold">Best before sleep or during busy study blocks</p>
             </div>
             <div className="p-5 rounded-2xl bg-teal-50/70 border border-teal-100 space-y-2">
-              <h4 className="text-xs font-bold text-teal-800 uppercase tracking-wider">Be Careful with Coffee</h4>
-              <p className="text-xs text-slate-700 leading-relaxed">Never drink coffee on an empty stomach. It raises your stress hormones and makes PCOS worse. Always eat something small first — even just a handful of nuts. Limit to 1 cup per day.</p>
-              <p className="text-[11px] text-teal-600 font-medium">&#x2615; Eat before your first coffee of the day</p>
+              <h3 className="text-xs font-bold text-teal-800 uppercase tracking-wider">Caffeine Timing</h3>
+              <p className="text-xs text-slate-700 leading-relaxed">Pair morning tea/coffee with breakfast rather than an empty stomach, and avoid caffeine after early afternoon to protect sleep depth.</p>
+              <p className="text-[11px] text-teal-700 font-semibold">Limit afternoon caffeine</p>
             </div>
             <div className="p-5 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-2">
-              <h4 className="text-xs font-bold text-rose-800 uppercase tracking-wider">Protect Your Sleep</h4>
-              <p className="text-xs text-slate-700 leading-relaxed">Put away your phone and dim the lights at least 1 hour before bed. Bright screens at night stop your brain from getting sleepy. A dark, cool, quiet room helps you sleep deeply.</p>
-              <p className="text-[11px] text-rose-600 font-medium">&#x1F319; Try to be in bed by 10:30 PM</p>
+              <h3 className="text-xs font-bold text-rose-800 uppercase tracking-wider">Evening Screen Curfew</h3>
+              <p className="text-xs text-slate-700 leading-relaxed">Dim overhead lights and reduce bright screen exposure 45-60 minutes before bed in a cool, quiet room.</p>
+              <p className="text-[11px] text-rose-700 font-semibold">Consistent bedtime target</p>
             </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-amber-50/60 border border-amber-100 space-y-2">
-            <h4 className="text-xs font-bold text-amber-800 uppercase tracking-wider">&#x2B50; One Small Habit That Helps</h4>
-            <p className="text-xs text-slate-700 leading-relaxed">Spend 5 minutes each morning writing 3 things you are grateful for. This simple habit has been shown to lower stress and even help with hormone balance over time. Keep a notebook by your bed.</p>
           </div>
         </div>
       )}
 
-      {/* ── SUPPLEMENTS ─────────────────────────────────────────────────────── */}
-      {activeTab === "supplements" && (
+      {/* SUPPLEMENTS / EVIDENCE NOTES TAB */}
+      {activeTab === 'supplements' && (
         <div className="space-y-6">
-          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-            <p className="text-xs text-slate-500 leading-relaxed">
-              &#x26A0;&#xFE0F; <strong>Please note:</strong> Always check with your doctor before starting any supplement. These are general suggestions that research shows can help with PCOS, but every person is different.
+          <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-xs text-amber-900 leading-relaxed">
+              <strong>Informational Reference Only:</strong> Always discuss supplements, dosages, and potential lab testing with your doctor or registered dietitian before starting anything new.
             </p>
           </div>
 
-          {/* Symptom-based supplement note */}
           {(hasFatigue || hasAcne || hasBloating) && (
-            <div className="p-4 rounded-2xl bg-teal-50 border border-teal-100 text-xs text-teal-800 space-y-1">
-              <div className="font-bold">&#x1F4A1; Based on your symptoms today, pay extra attention to:</div>
-              {hasFatigue && <div>&#x2022; Magnesium — helps with tiredness and sleep quality</div>}
-              {hasAcne && <div>&#x2022; Spearmint Tea — shown to gently reduce the hormones that cause acne and hair growth</div>}
-              {hasBloating && <div>&#x2022; Vitamin D3 — low levels are linked to more bloating and irregular periods</div>}
+            <div className="p-4 rounded-2xl bg-teal-50 border border-teal-100 text-xs text-teal-900 space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" />
+                <span>Topics to discuss with your clinician based on recent logs:</span>
+              </div>
+              <ul className="list-disc pl-5 space-y-1">
+                {hasFatigue && <li>Ask about checking iron/ferritin, Vitamin B12, Vitamin D, and thyroid markers for fatigue.</li>}
+                {hasAcne && <li>Discuss androgen markers and dietary options such as spearmint tea alongside skincare guidance.</li>}
+                {hasBloating && <li>Discuss fiber pacing, hydration, and meal timing for digestive comfort.</li>}
+              </ul>
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[
-              { name: "Inositol (Myo-Inositol)", dose: "2,000 to 4,000 mg per day with food", why: "The most studied supplement for PCOS. It helps your body respond better to blood sugar hormones, which can make your periods more regular and reduce acne and unwanted hair growth.", badge: "Most Helpful" },
-              { name: "Magnesium", dose: "300 to 400 mg before bedtime", why: "Many women with PCOS are low in magnesium. Taking it before bed helps you sleep better, feel less anxious, and manage blood sugar more easily.", badge: "Good for Sleep" },
-              { name: "Spearmint Tea", dose: "2 cups of freshly brewed tea per day", why: "Studies show spearmint tea can gently reduce the extra male hormones that PCOS causes. This helps with facial hair and acne over time. It is calming and easy to add to your daily routine.", badge: "Natural Option" },
-              { name: "Vitamin D3", dose: "1,000 to 2,000 IU per day with your main meal", why: "Most women with PCOS have low Vitamin D. Getting enough helps with mood, blood sugar, and more regular periods. A simple blood test from your doctor can check your current levels.", badge: "Check Your Levels" },
-            ].map((supp, idx) => (
+            {(recommendations.length > 0
+              ? recommendations.map((r) => ({
+                  name: r.title,
+                  badge: r.category,
+                  meta: r.scientific_basis,
+                  desc: r.description
+                }))
+              : [
+                  {
+                    name: 'Myo-Inositol & D-Chiro Inositol',
+                    badge: 'Metabolic',
+                    meta: 'Commonly studied for insulin signaling in PCOS.',
+                    desc: 'Discuss appropriate dosing and ratio with your healthcare provider.'
+                  },
+                  {
+                    name: 'Vitamin D3',
+                    badge: 'Lab Check',
+                    meta: 'Deficiency is frequently checked via bloodwork.',
+                    desc: 'Ask your physician for a serum 25-OH Vitamin D test before supplementing.'
+                  },
+                  {
+                    name: 'Magnesium Glycinate',
+                    badge: 'Rest & Recovery',
+                    meta: 'Often discussed for sleep support and cramping comfort.',
+                    desc: 'Review appropriate evening intake with a healthcare professional.'
+                  },
+                  {
+                    name: 'Spearmint Herbal Tea',
+                    badge: 'Dietary',
+                    meta: 'Explored in small trials for mild androgenic support.',
+                    desc: 'Two cups daily of plain brewed spearmint tea as part of fluid intake.'
+                  }
+                ]
+            ).map((item, idx) => (
               <div key={idx} className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
-                <div className="flex justify-between items-start">
-                  <h4 className="text-sm font-bold text-slate-900">{supp.name}</h4>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full shrink-0 ml-2">{supp.badge}</span>
+                <div className="flex justify-between items-start gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">{item.name}</h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full shrink-0">
+                    {item.badge}
+                  </span>
                 </div>
-                <p className="text-xs font-semibold text-teal-800">How much: {supp.dose}</p>
-                <p className="text-xs text-slate-600 leading-relaxed pt-1">{supp.why}</p>
+                <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                {item.meta && (
+                  <p className="text-[11px] font-medium text-teal-800 pt-1 flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{item.meta}</span>
+                  </p>
+                )}
               </div>
             ))}
           </div>

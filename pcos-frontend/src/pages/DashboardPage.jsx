@@ -1,193 +1,223 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  CalendarDays, 
-  Sparkles, 
-  Activity, 
-  Heart, 
-  TrendingUp, 
-  ShieldAlert, 
-  CheckCircle2, 
-  ChevronRight, 
-  Droplet, 
-  Flame, 
-  Moon, 
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  CalendarDays,
+  Sparkles,
+  Activity,
+  Heart,
+  TrendingUp,
+  ShieldAlert,
+  CheckCircle2,
+  ChevronRight,
+  ArrowRight,
   ArrowUpRight,
-  Smile,
   AlertCircle,
-  PlusCircle,
-  ClipboardList
+  RefreshCw,
+  Plus
 } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, onShowToast }) {
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = useCallback(async () => {
     try {
       setLoading(true);
+      setErrorMsg('');
       const data = await api.getDashboardSummary();
-      if (data) {
-        setDashboardData(data);
-      }
+      setDashboardData(data);
     } catch (err) {
       console.error('Failed to load dashboard:', err);
+      setErrorMsg(err.message || 'Unable to load dashboard summary.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchDashboard();
-  }, []);
+  }, [fetchDashboard]);
+
+  if (loading) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true" aria-label="Loading dashboard">
+        <div className="h-28 bg-white rounded-3xl border border-slate-200/80" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 h-64 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="lg:col-span-4 h-64 bg-white rounded-3xl border border-slate-200/80" />
+        </div>
+      </div>
+    );
+  }
+
+  if (errorMsg && !dashboardData) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
+        <div className="bg-white p-8 rounded-3xl border border-rose-200 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 mx-auto flex items-center justify-center">
+            <AlertCircle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h2 className="text-lg font-bold text-slate-900">Could not load dashboard</h2>
+          <p className="text-sm text-slate-600">{errorMsg}</p>
+          <button
+            type="button"
+            onClick={fetchDashboard}
+            className="femora-btn-primary"
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const d = dashboardData || {};
   const displayName = user?.full_name || d.user_name || 'User';
-  const hasData = Boolean(d.has_data && (d.total_logs > 0 || d.cycle || (d.active_symptoms && d.active_symptoms.length > 0) || d.today_lifestyle));
+  const hasData = Boolean(
+    d.has_data && (d.total_logs > 0 || d.cycle || (d.active_symptoms && d.active_symptoms.length > 0) || d.today_lifestyle)
+  );
 
-  // Dynamic values when data exists
   const cycleDay = d?.cycle?.current_day || null;
   const cyclePhase = d?.cycle?.current_phase || 'Awaiting Cycle Log';
-  const nextDays = d?.cycle?.next_period_days || null;
+  const nextDays = d?.cycle?.next_period_days ?? null;
   const sleepHours = d?.today_lifestyle?.sleep_hours ?? null;
   const stepsCount = d?.today_lifestyle?.steps ? Number(d.today_lifestyle.steps).toLocaleString() : null;
   const waterLiters = d?.today_lifestyle?.water_liters ?? null;
   const symptomsList = Array.isArray(d?.active_symptoms) ? d.active_symptoms : [];
   const riskScore = d?.risk?.score ?? null;
-  const riskLevel = d?.risk?.level || d?.risk?.category || 'Not Calculated';
+  const riskLevel = d?.risk?.level || d?.risk?.category || 'Not Assessed';
   const phenotypeText = d?.risk?.phenotype ? d.risk.phenotype.split('(')[0] : (d?.risk?.guideline || 'Pending Assessment');
   const insightsList = Array.isArray(d?.latest_insights) ? d.latest_insights : [];
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Top Greeting Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Welcome back, {displayName}! 👋
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-7 rounded-3xl border border-slate-200/80 shadow-xs">
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight truncate">
+              Welcome back, {displayName}
             </h1>
             {hasData && cyclePhase && (
-              <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-100 hidden sm:inline-block">
+              <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-100">
                 {cyclePhase}
               </span>
             )}
           </div>
-          <p className="text-sm text-slate-500">
-            {hasData 
-              ? "Here is your real-time health snapshot, predicted cycle window, and actionable lifestyle triggers."
-              : "Welcome to your personal health companion. Start by logging your cycle, symptoms, or lifestyle habits to unlock real-time analytics."}
+          <p className="text-xs sm:text-sm text-slate-500">
+            {hasData
+              ? 'Overview of your recorded cycles, symptoms, daily habits, and screening profile.'
+              : 'Log your cycle, daily symptoms, or habits below to build your personal health overview.'}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={onOpenQuickLog}
-          className="px-6 py-3 rounded-full bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-95 flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          className="min-h-[44px] px-5 py-3 rounded-full bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-95 flex items-center justify-center gap-2 shrink-0 cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 text-emerald-300" />
-          <span>+ Log Today's Symptoms</span>
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>Log Daily Stats</span>
         </button>
       </div>
 
       {/* Onboarding Banner when NO data entered yet */}
       {!hasData && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-teal-50 via-rose-50/40 to-slate-50 border border-teal-100/80 shadow-xs space-y-6">
+        <div className="p-5 sm:p-8 rounded-3xl bg-gradient-to-br from-teal-50 via-rose-50/40 to-slate-50 border border-teal-100/80 shadow-xs space-y-6">
           <div className="max-w-3xl space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 bg-teal-700 text-white text-xs font-extrabold uppercase tracking-wider rounded-full">
-                Step 1: Record Your Health Data
+                Getting Started
               </span>
               <span className="text-xs font-semibold text-teal-800">
                 0 logs recorded yet
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              Your Analytics Will Automatically Generate From Your Logs
+            <h2 className="text-lg sm:text-2xl font-black text-slate-900">
+              Start by Recording Your Own Baseline Data
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              No pre-filled fake data is shown. As you log your period dates, daily physical symptoms, sleep, and lifestyle factors, our machine learning engine will calculate your cycle phases, identify personal flare-up triggers, and determine your clinical Rotterdam PCOS phenotype.
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              No synthetic or placeholder patient entries are pre-filled on new accounts. Once you record period dates, symptoms, sleep, or screening answers, summaries and charts generate from your entries.
             </p>
           </div>
 
-          {/* Direct Onboarding Action Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <button
+              type="button"
               onClick={onOpenQuickLog}
-              className="p-5 bg-white rounded-2xl border border-teal-200/80 shadow-xs hover:shadow-md hover:border-teal-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3"
+              className="p-5 bg-white rounded-2xl border border-teal-200/80 shadow-xs hover:shadow-md hover:border-teal-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
             >
-              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Sparkles className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                <Sparkles className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
-                  1. Log Daily Symptoms
-                </h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  Rate bloating, acne, fatigue, or mood signals today.
-                </p>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-teal-700">1. Quick Daily Check-in</h3>
+                <p className="text-xs text-slate-500 mt-1">Record symptoms, sleep, and water intake in one step.</p>
               </div>
-              <span className="text-xs font-bold text-teal-700 flex items-center gap-1">
-                Quick Log Now →
+              <span className="text-xs font-bold text-teal-700 inline-flex items-center gap-1">
+                <span>Quick Log</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setCurrentRoute('cycle')}
-              className="p-5 bg-white rounded-2xl border border-rose-200/80 shadow-xs hover:shadow-md hover:border-rose-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3"
+              className="p-5 bg-white rounded-2xl border border-rose-200/80 shadow-xs hover:shadow-md hover:border-rose-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
             >
-              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <CalendarDays className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center">
+                <CalendarDays className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900 group-hover:text-rose-700 transition-colors">
-                  2. Set Period Start Date
-                </h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  Input your last menstrual start to predict ovulation.
-                </p>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-rose-700">2. Log Period Dates</h3>
+                <p className="text-xs text-slate-500 mt-1">Enter your last period start date to estimate your cycle window.</p>
               </div>
-              <span className="text-xs font-bold text-rose-700 flex items-center gap-1">
-                Open Cycle Tracker →
+              <span className="text-xs font-bold text-rose-700 inline-flex items-center gap-1">
+                <span>Open Cycle Tracker</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setCurrentRoute('lifestyle')}
-              className="p-5 bg-white rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3"
+              className="p-5 bg-white rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
             >
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Heart className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <Heart className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                  3. Track Lifestyle Habits
-                </h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  Log sleep hours, water intake, stress, and activity.
-                </p>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700">3. Track Habits</h3>
+                <p className="text-xs text-slate-500 mt-1">Log sleep duration, water intake, stress, and activity.</p>
               </div>
-              <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                Log Lifestyle →
+              <span className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1">
+                <span>Open Lifestyle</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setCurrentRoute('risk')}
-              className="p-5 bg-white rounded-2xl border border-amber-200/80 shadow-xs hover:shadow-md hover:border-amber-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3"
+              className="p-5 bg-white rounded-2xl border border-amber-200/80 shadow-xs hover:shadow-md hover:border-amber-400 transition-all text-left group cursor-pointer flex flex-col justify-between space-y-3 min-h-[44px]"
             >
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <ShieldAlert className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                <ShieldAlert className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900 group-hover:text-amber-700 transition-colors">
-                  4. PCOS Risk Profiler
-                </h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  Answer 5 clinical questions for Rotterdam Phenotype.
-                </p>
+                <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700">4. Risk Self-Check</h3>
+                <p className="text-xs text-slate-500 mt-1">Review Rotterdam criteria items for physician discussion.</p>
               </div>
-              <span className="text-xs font-bold text-amber-700 flex items-center gap-1">
-                Take Assessment →
+              <span className="text-xs font-bold text-amber-700 inline-flex items-center gap-1">
+                <span>Start Self-Check</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </button>
           </div>
@@ -195,16 +225,16 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
       )}
 
       {/* Primary 4 Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {/* Card 1: Cycle Status */}
-        <div 
+        <button
+          type="button"
           onClick={() => setCurrentRoute('cycle')}
-          className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
         >
           <div className="flex justify-between items-start">
             <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
-              <CalendarDays className="w-5 h-5" />
+              <CalendarDays className="w-5 h-5" aria-hidden="true" />
             </div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 px-2.5 py-0.5 rounded-full bg-teal-50">
               Cycle Status
@@ -221,103 +251,106 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
           </div>
 
           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-            <div 
-              className="bg-teal-700 h-full rounded-full transition-all duration-1000"
+            <div
+              className="bg-teal-700 h-full rounded-full transition-all duration-700"
               style={{ width: cycleDay ? `${Math.min(100, (cycleDay / 38) * 100)}%` : '0%' }}
-            ></div>
+            />
           </div>
 
           <p className="text-xs text-slate-500">
-            {nextDays 
-              ? <>Next period expected in <strong className="text-slate-700">~{nextDays} days</strong></>
-              : "Click to log last period start date"}
+            {nextDays !== null
+              ? <>Estimated next period in <strong className="text-slate-700">~{nextDays} days</strong></>
+              : 'Tap to log your period start date'}
           </p>
-        </div>
+        </button>
 
-        {/* Card 2: Today's Lifestyle */}
-        <div 
+        {/* Card 2: Latest Lifestyle */}
+        <button
+          type="button"
           onClick={() => setCurrentRoute('lifestyle')}
-          className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
         >
           <div className="flex justify-between items-start">
             <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <Heart className="w-5 h-5" />
+              <Heart className="w-5 h-5" aria-hidden="true" />
             </div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 px-2.5 py-0.5 rounded-full bg-emerald-50">
-              Lifestyle Today
+              Lifestyle
             </span>
           </div>
 
           <div>
             <div className="text-2xl font-extrabold text-slate-900">
-              {sleepHours !== null ? `${sleepHours} hrs` : 'No Log Today'}
+              {sleepHours !== null ? `${sleepHours} hrs` : 'No Log Yet'}
             </div>
             <div className="text-xs font-semibold text-emerald-700 mt-0.5">
-              {sleepHours !== null ? 'Restful Sleep Score' : 'Awaiting Sleep Log'}
+              {sleepHours !== null ? 'Latest Sleep Duration' : 'Awaiting Sleep Log'}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs pt-1 text-slate-600">
             <div className="bg-slate-50 p-2 rounded-xl">
               <span className="text-slate-400 block text-[10px]">Steps</span>
-              <strong>{stepsCount ? stepsCount : '—'}</strong>
+              <strong>{stepsCount ?? '—'}</strong>
             </div>
             <div className="bg-slate-50 p-2 rounded-xl">
               <span className="text-slate-400 block text-[10px]">Water</span>
               <strong>{waterLiters !== null ? `${waterLiters}L` : '—'}</strong>
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Card 3: Active Symptoms */}
-        <div 
+        <button
+          type="button"
           onClick={() => setCurrentRoute('symptoms')}
-          className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
         >
           <div className="flex justify-between items-start">
             <div className="w-10 h-10 rounded-2xl bg-roseTint-100 text-rose-700 flex items-center justify-center">
-              <Activity className="w-5 h-5" />
+              <Activity className="w-5 h-5" aria-hidden="true" />
             </div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700 px-2.5 py-0.5 rounded-full bg-roseTint-100">
-              Symptom Load
+              Symptoms
             </span>
           </div>
 
           <div>
             <div className="text-2xl font-extrabold text-slate-900">
-              {symptomsList.length > 0 ? `${symptomsList.length} Active` : '0 Active'}
+              {symptomsList.length > 0 ? `${symptomsList.length} Logged` : '0 Logged'}
             </div>
             <div className="text-xs font-semibold text-slate-500 mt-0.5">
-              {symptomsList.length > 0 ? 'Logged Intensity' : 'No symptoms logged'}
+              {symptomsList.length > 0 ? 'Latest active signals' : 'No active symptoms logged'}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5 pt-1">
             {symptomsList.length > 0 ? (
-              symptomsList.map((s, idx) => (
+              symptomsList.slice(0, 3).map((s, idx) => (
                 <span key={idx} className={`text-xs px-2.5 py-1 rounded-lg font-medium ${s.color || 'text-teal-700 bg-teal-50'}`}>
                   {s.name} ({s.severity}/10)
                 </span>
               ))
             ) : (
-              <span className="text-xs text-slate-400 italic">
-                Tap + Log Symptoms to rate daily intensity
+              <span className="text-xs text-slate-400">
+                Tap to record daily symptom ratings
               </span>
             )}
           </div>
-        </div>
+        </button>
 
-        {/* Card 4: Clinical Risk Score */}
-        <div 
+        {/* Card 4: Informational Screening Score */}
+        <button
+          type="button"
           onClick={() => setCurrentRoute('risk')}
-          className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4"
+          className="text-left p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs card-hover cursor-pointer space-y-4 w-full"
         >
           <div className="flex justify-between items-start">
             <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center">
-              <ShieldAlert className="w-5 h-5" />
+              <ShieldAlert className="w-5 h-5" aria-hidden="true" />
             </div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 px-2.5 py-0.5 rounded-full bg-amber-50">
-              Risk Profile
+              Risk Check
             </span>
           </div>
 
@@ -330,47 +363,47 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
             </div>
           </div>
 
-          <div className="p-2 bg-amber-50/60 rounded-xl text-[11px] text-amber-900 leading-tight">
-            <strong>Rotterdam:</strong> {phenotypeText}
+          <div className="p-2 bg-amber-50/70 rounded-xl text-[11px] text-amber-900 leading-tight">
+            <strong>Screening:</strong> {phenotypeText}
           </div>
-        </div>
-
+        </button>
       </div>
 
-      {/* Main Content Grid: AI Insights & Quick Navigation */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left 8 Cols: Latest Analytics & Insights */}
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+        {/* Left 8 Cols: Summary Insights & Phase Guidance */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-            <div className="flex justify-between items-center">
+          <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+            <div className="flex flex-wrap justify-between items-center gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">Intelligence & Correlations</h3>
+                  <h2 className="text-lg font-bold text-slate-900">Recent Tracking Highlights</h2>
                   <p className="text-xs text-slate-500">
-                    {hasData 
-                      ? "Multivariate lifestyle-symptom findings derived from your logged data"
-                      : "Awaiting data logs to compute personal trigger correlations"}
+                    {hasData
+                      ? 'Computed from your saved cycle, symptom, and lifestyle records'
+                      : 'Record daily stats to populate your personal summary'}
                   </p>
                 </div>
               </div>
 
               <button
+                type="button"
                 onClick={() => setCurrentRoute('analytics')}
-                className="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] px-3 text-xs font-bold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
               >
-                View Full Analytics <ChevronRight className="w-3.5 h-3.5" />
+                <span>View Full Analytics</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
 
             <div className="space-y-3">
               {insightsList.length > 0 ? (
                 insightsList.map((insight, idx) => (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-4 hover:bg-teal-50/40 transition-colors"
                   >
                     <div className="space-y-1">
@@ -382,27 +415,28 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
                       </p>
                     </div>
                     <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-teal-700 shadow-xs shrink-0 mt-1">
-                      <CheckCircle2 className="w-4 h-4 text-teal-600" />
+                      <CheckCircle2 className="w-4 h-4 text-teal-600" aria-hidden="true" />
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-3">
+                <div className="p-6 sm:p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-3">
                   <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-700 mx-auto flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6" />
+                    <TrendingUp className="w-6 h-6" aria-hidden="true" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-slate-800">No correlation data generated yet</h4>
+                    <h3 className="text-sm font-bold text-slate-800">No trend summary yet</h3>
                     <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                      Log at least 1-3 daily entries of sleep, hydration, and symptoms so our Pearson correlation engine can detect your unique metabolic triggers.
+                      Log sleep, hydration, and symptom severity across multiple days so correlations can be calculated from your data.
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={onOpenQuickLog}
-                    className="px-5 py-2 rounded-full bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                    className="min-h-[44px] px-5 py-2.5 rounded-full bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Log First Entry Now</span>
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Log First Entry</span>
                   </button>
                 </div>
               )}
@@ -410,75 +444,74 @@ export default function DashboardPage({ user, onOpenQuickLog, setCurrentRoute, o
           </div>
 
           {/* Phase Guidance Card */}
-          <div className="bg-gradient-to-r from-teal-800 to-teal-900 text-white p-6 sm:p-8 rounded-3xl shadow-md flex flex-col sm:flex-row justify-between items-center gap-6 relative overflow-hidden">
+          <div className="bg-gradient-to-r from-teal-800 to-teal-900 text-white p-6 sm:p-8 rounded-3xl shadow-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 relative overflow-hidden">
             <div className="relative z-10 space-y-2 max-w-lg">
               <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
-                Phase Nutrition & Workout Guidance
+                Wellness Guidance
               </span>
-              <h4 className="text-xl font-bold">
-                {hasData ? "Metabolic Support for Your Current Phase" : "Personalized Hormone Phase Recommendations"}
-              </h4>
+              <h2 className="text-lg sm:text-xl font-bold">
+                {hasData ? `Focus Areas (${cyclePhase})` : 'Personalized Nutrition & Activity Guide'}
+              </h2>
               <p className="text-xs text-teal-100 leading-relaxed">
-                {hasData 
-                  ? "Take advantage of your current hormonal window. Prioritize whole-food complex carbs, anti-inflammatory greens, and consistent strength training to stabilize insulin sensitivity."
-                  : "Once you log your period dates, this card will automatically adapt each week to provide targeted nutrition and workout guidance synchronized to your menstrual phase."}
+                {hasData
+                  ? 'Explore meal ideas, gentle movement routines, rest habits, and doctor discussion points aligned with your latest entries.'
+                  : 'Once you log your period dates and daily habits, explore nutrition, movement, and rest guidance tailored to your cycle phase.'}
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setCurrentRoute(hasData ? 'personalized' : 'cycle')}
-              className="relative z-10 px-6 py-3 rounded-full bg-white text-teal-900 text-xs font-bold hover:bg-teal-50 transition-all shrink-0 shadow-md cursor-pointer"
+              className="relative z-10 min-h-[44px] px-6 py-3 rounded-full bg-white text-teal-900 text-xs font-bold hover:bg-teal-50 transition-all shrink-0 shadow-md cursor-pointer inline-flex items-center gap-1.5"
             >
-              {hasData ? "Explore Guidance →" : "Set Cycle Date →"}
+              <span>{hasData ? 'Open Wellness Plan' : 'Set Cycle Date'}</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Right 4 Cols: Quick Access & Clinical Tools */}
+        {/* Right 4 Cols: Module Navigation */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Quick Hub Navigation */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-              Clinical & Module Hub
-            </h3>
+          <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              Module Directory
+            </h2>
 
             <div className="space-y-2">
               {[
-                { id: 'cycle', title: 'Cycle Calendar', sub: 'Ovulation & phase tracking', icon: CalendarDays, color: 'text-teal-700 bg-teal-50' },
-                { id: 'symptoms', title: 'Symptom Logger', sub: 'Bloating, acne & fatigue rates', icon: Activity, color: 'text-rose-600 bg-rose-50' },
-                { id: 'lifestyle', title: 'Lifestyle Track', sub: 'Sleep, stress, water & diet', icon: Heart, color: 'text-emerald-700 bg-emerald-50' },
-                { id: 'risk', title: 'Risk Calculator', sub: 'Rotterdam Phenotype diagnosis', icon: ShieldAlert, color: 'text-amber-700 bg-amber-50' },
-                { id: 'reports', title: 'Doctor Export', sub: 'Clinician consultation summary', icon: ArrowUpRight, color: 'text-indigo-700 bg-indigo-50' },
+                { id: 'cycle', title: 'Cycle Calendar', sub: 'Period log & cycle estimates', icon: CalendarDays, color: 'text-teal-700 bg-teal-50' },
+                { id: 'symptoms', title: 'Symptom Logger', sub: 'Bloating, acne, fatigue & hair logs', icon: Activity, color: 'text-rose-600 bg-rose-50' },
+                { id: 'lifestyle', title: 'Lifestyle Tracker', sub: 'Sleep, water, stress & activity', icon: Heart, color: 'text-emerald-700 bg-emerald-50' },
+                { id: 'risk', title: 'Risk Self-Check', sub: 'Rotterdam criteria screening checklist', icon: ShieldAlert, color: 'text-amber-700 bg-amber-50' },
+                { id: 'reports', title: 'Doctor Summary', sub: 'Printable consultation overview', icon: ArrowUpRight, color: 'text-indigo-700 bg-indigo-50' },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => setCurrentRoute(item.id)}
-                    className="w-full p-3 rounded-2xl border border-slate-100 hover:border-teal-200 bg-slate-50/50 hover:bg-teal-50/30 flex items-center justify-between transition-all text-left group cursor-pointer"
+                    className="w-full min-h-[52px] p-3 rounded-2xl border border-slate-100 hover:border-teal-200 bg-slate-50/50 hover:bg-teal-50/30 flex items-center justify-between transition-all text-left group cursor-pointer"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-xl ${item.color} flex items-center justify-center`}>
-                        <Icon className="w-4 h-4" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl ${item.color} flex items-center justify-center shrink-0`}>
+                        <Icon className="w-4 h-4" aria-hidden="true" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-xs font-bold text-slate-800 group-hover:text-teal-800 transition-colors">
                           {item.title}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-slate-500 truncate">
                           {item.sub}
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-teal-700 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-teal-700 transition-colors shrink-0" aria-hidden="true" />
                   </button>
                 );
               })}
             </div>
           </div>
-
-
         </div>
-
       </div>
     </div>
   );

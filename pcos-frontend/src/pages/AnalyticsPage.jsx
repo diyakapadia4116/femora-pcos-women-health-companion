@@ -1,260 +1,404 @@
-﻿import React, { useState, useEffect } from "react";
-import { 
-  TrendingUp, 
-  Sparkles, 
-  Activity, 
-  Brain, 
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+} from 'chart.js';
+import { Line, Bar } from 'react-chartjs-2';
+import {
+  TrendingUp,
+  Brain,
   PlusCircle,
   Moon,
   Zap,
   Wind,
   Heart,
   AlertCircle,
-  CheckCircle2
-} from "lucide-react";
-import { api } from "../services/api";
+  RefreshCw,
+  CalendarDays,
+  Info
+} from 'lucide-react';
+import { api } from '../services/api';
 
-export default function AnalyticsPage({ setCurrentRoute, onShowToast }) {
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+);
+
+export default function AnalyticsPage({ setCurrentRoute }) {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  useEffect(() => {
-    loadAnalytics();
-  }, []);
-
-  const loadAnalytics = async () => {
+  const loadAnalytics = useCallback(async () => {
     try {
       setLoading(true);
+      setErrorMsg('');
       const data = await api.getAnalyticsOverview();
       setAnalytics(data);
     } catch (err) {
       console.error(err);
+      setErrorMsg(err.message || 'Unable to load analytics.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const hasData = analytics?.has_data && analytics?.symptom_trends && analytics.symptom_trends.length > 0;
+  useEffect(() => {
+    loadAnalytics();
+  }, [loadAnalytics]);
 
-  const insightCards = [
+  if (loading && !analytics) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
+        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-44 bg-white rounded-3xl border border-slate-200/80" />)}
+        </div>
+        <div className="h-80 bg-white rounded-3xl border border-slate-200/80" />
+      </div>
+    );
+  }
+
+  if (errorMsg && !analytics) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
+        <div className="bg-white p-8 rounded-3xl border border-rose-200 text-center space-y-4">
+          <AlertCircle className="w-10 h-10 text-rose-600 mx-auto" aria-hidden="true" />
+          <h2 className="text-lg font-bold text-slate-900">Could not load analytics</h2>
+          <p className="text-sm text-slate-600">{errorMsg}</p>
+          <button type="button" onClick={loadAnalytics} className="femora-btn-primary">
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const hasData = Boolean(analytics?.has_data);
+  const symptomTrends = analytics?.symptom_trends || [];
+  const lifestyleTrends = analytics?.lifestyle_trends || [];
+  const cycleHistory = [...(analytics?.cycle?.history || [])].reverse();
+  const corrs = analytics?.correlations || {};
+  const examAnalysis = analytics?.exam_stress_analysis || null;
+
+  const correlationCards = [
     {
+      key: 'sleep_vs_fatigue',
       icon: Moon,
-      color: "text-emerald-700 bg-emerald-50",
-      badgeColor: "text-emerald-700 bg-emerald-50",
-      badge: "Sleep & Energy",
-      title: "Sleep affects how you feel every day",
-      description: analytics?.correlations?.sleep_vs_fatigue
-        ? "On the days you slept less, your tiredness was noticeably higher. Getting even 30 more minutes of sleep each night can make a big difference to how you feel."
-        : "When you log your sleep, we will tell you how it is affecting your energy and mood.",
-      barColor: "bg-emerald-500",
-      barWidth: "82%",
-      tip: "Aim for 7 to 8 hours of sleep tonight"
+      color: 'text-emerald-700 bg-emerald-50',
+      badge: 'Sleep & Fatigue',
+      title: 'Sleep Duration vs. Daytime Fatigue',
+      data: corrs.sleep_vs_fatigue,
     },
     {
+      key: 'stress_vs_symptom_severity',
       icon: Zap,
-      color: "text-rose-700 bg-rose-50",
-      badgeColor: "text-rose-700 bg-rose-50",
-      badge: "Stress & Bloating",
-      title: "Stress makes bloating worse",
-      description: analytics?.correlations?.stress_vs_bloating
-        ? "Your logs show that on high-stress days, your belly bloating also goes up. Finding ways to relax, even a 10-minute walk, can help reduce this."
-        : "Once you log your stress levels, we will show you how stress is affecting your tummy.",
-      barColor: "bg-rose-500",
-      barWidth: "74%",
-      tip: "Try a short walk or deep breathing on stressful days"
+      color: 'text-rose-700 bg-rose-50',
+      badge: 'Stress & Symptoms',
+      title: 'Stress Level vs. Symptom Severity',
+      data: corrs.stress_vs_symptom_severity,
     },
     {
+      key: 'water_vs_bloating',
       icon: Wind,
-      color: "text-amber-700 bg-amber-50",
-      badgeColor: "text-amber-700 bg-amber-50",
-      badge: "Food & Skin",
-      title: "Sugary food can trigger acne",
-      description: analytics?.correlations?.carbs_vs_acne
-        ? "Your entries show that on days you ate more sugary or processed food, your skin tended to break out more. Swapping to whole grains and fruits can help."
-        : "Log what you eat and we will show you which foods are affecting your skin.",
-      barColor: "bg-amber-500",
-      barWidth: "65%",
-      tip: "Try replacing sugary snacks with fruits or nuts"
+      color: 'text-cyan-700 bg-cyan-50',
+      badge: 'Hydration & Bloating',
+      title: 'Water Intake vs. Abdominal Bloating',
+      data: corrs.water_vs_bloating,
     },
     {
+      key: 'exercise_vs_mood',
       icon: Heart,
-      color: "text-teal-700 bg-teal-50",
-      badgeColor: "text-teal-700 bg-teal-50",
-      badge: "Exercise & Cycle",
-      title: "Moving your body helps your cycle",
-      description: analytics?.correlations?.exercise_vs_regularity
-        ? "On weeks when you walked or exercised more, your cycle was more regular. Even a 20-minute daily walk can make your periods more predictable."
-        : "Start logging your steps or workouts and we will track how movement helps your cycle.",
-      barColor: "bg-teal-600",
-      barWidth: "58%",
-      tip: "A daily 20-minute walk is a great place to start"
-    }
+      color: 'text-teal-700 bg-teal-50',
+      badge: 'Activity & Mood',
+      title: 'Movement Duration vs. Mood Swings',
+      data: corrs.exercise_vs_mood,
+    },
   ];
 
+  const symptomChartData = {
+    labels: symptomTrends.map((t) => t.date),
+    datasets: [
+      {
+        label: 'Bloating',
+        data: symptomTrends.map((t) => t.bloating),
+        borderColor: '#f43f5e',
+        backgroundColor: 'rgba(244, 63, 94, 0.15)',
+        tension: 0.3,
+      },
+      {
+        label: 'Fatigue',
+        data: symptomTrends.map((t) => t.fatigue),
+        borderColor: '#00786f',
+        backgroundColor: 'rgba(0, 120, 111, 0.15)',
+        tension: 0.3,
+      },
+      {
+        label: 'Acne',
+        data: symptomTrends.map((t) => t.acne),
+        borderColor: '#f59e0b',
+        backgroundColor: 'rgba(245, 158, 11, 0.15)',
+        tension: 0.3,
+      },
+    ],
+  };
+
+  const lifestyleChartData = {
+    labels: lifestyleTrends.map((l) => l.day || l.date),
+    datasets: [
+      {
+        label: 'Sleep (hrs)',
+        data: lifestyleTrends.map((l) => l.sleep),
+        backgroundColor: 'rgba(0, 120, 111, 0.8)',
+        borderRadius: 6,
+      },
+      {
+        label: 'Water (L)',
+        data: lifestyleTrends.map((l) => l.water),
+        backgroundColor: 'rgba(6, 182, 212, 0.75)',
+        borderRadius: 6,
+      },
+      {
+        label: 'Stress (1-10)',
+        data: lifestyleTrends.map((l) => l.stress),
+        backgroundColor: 'rgba(244, 63, 94, 0.75)',
+        borderRadius: 6,
+      },
+    ],
+  };
+
+  const cycleChartData = {
+    labels: cycleHistory.map((c) => c.start_date),
+    datasets: [
+      {
+        label: 'Cycle Length (days)',
+        data: cycleHistory.map((c) => c.cycle_length || 28),
+        backgroundColor: 'rgba(244, 63, 94, 0.7)',
+        borderRadius: 6,
+      },
+    ],
+  };
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: { boxWidth: 12, font: { size: 11 } }
+      }
+    },
+    scales: {
+      y: { beginAtZero: true }
+    }
+  };
+
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-1">
+      <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-1">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-700 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
-          Your Personal Health Patterns
+          Health Pattern Analytics
         </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">
-          What Your Logs Are Telling You
+          Cycle, Symptom &amp; Lifestyle Analytics
         </h1>
-        <p className="text-sm text-slate-500">
-          Based on your daily entries, here is what we found about how your habits and symptoms are connected.
+        <p className="text-xs sm:text-sm text-slate-500">
+          All charts and statistical Pearson correlations below are calculated directly from your persisted tracking logs.
         </p>
       </div>
 
       {!hasData ? (
-        <div className="bg-white p-8 sm:p-12 rounded-3xl border border-slate-200/80 shadow-xs text-center space-y-6">
+        <div className="bg-white p-6 sm:p-12 rounded-3xl border border-slate-200/80 shadow-xs text-center space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto border border-teal-100 shadow-xs">
-            <Brain className="w-8 h-8" />
+            <Brain className="w-8 h-8" aria-hidden="true" />
           </div>
           <div className="max-w-md mx-auto space-y-2">
-            <h3 className="text-xl font-bold text-slate-900">Nothing to show yet, let us get started!</h3>
+            <h2 className="text-xl font-bold text-slate-900">No logged analytics yet</h2>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              We need a few days of your logs to find patterns. It is easy, just tell us how you are feeling, how you slept, and what you ate each day.
+              Record cycle dates, symptoms, or daily lifestyle entries across multiple days to generate trend charts and correlations.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto text-left">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <div className="text-xs font-bold text-teal-800">Step 1: Log How You Feel</div>
-              <p className="text-[11px] text-slate-500">Tell us about bloating, tiredness, skin, and mood on a simple 0 to 10 scale.</p>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <div className="text-xs font-bold text-emerald-800">Step 2: Track Your Day</div>
-              <p className="text-[11px] text-slate-500">Add how many hours you slept, how much water you drank, and how stressed you felt.</p>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <div className="text-xs font-bold text-indigo-800">Step 3: See Your Patterns</div>
-              <p className="text-[11px] text-slate-500">After a few entries, we will show you exactly what is helping and what is making your symptoms worse.</p>
-            </div>
-          </div>
-
-          <div className="pt-2 flex justify-center gap-3">
+          <div className="pt-2 flex flex-wrap justify-center gap-3">
             <button
-              onClick={() => setCurrentRoute("symptoms")}
-              className="px-6 py-3 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-all shadow-md cursor-pointer flex items-center gap-2"
+              type="button"
+              onClick={() => setCurrentRoute && setCurrentRoute('symptoms')}
+              className="min-h-[44px] px-6 py-3 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-all shadow-md cursor-pointer flex items-center gap-2"
             >
-              <PlusCircle className="w-4 h-4" />
-              <span>Log How I Feel Today</span>
+              <PlusCircle className="w-4 h-4" aria-hidden="true" />
+              <span>Log Symptoms</span>
             </button>
             <button
-              onClick={() => setCurrentRoute("lifestyle")}
-              className="px-6 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-all cursor-pointer"
+              type="button"
+              onClick={() => setCurrentRoute && setCurrentRoute('lifestyle')}
+              className="min-h-[44px] px-6 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition-all cursor-pointer"
             >
-              <span>Log Today&#39;s Habits</span>
+              Log Lifestyle Habits
             </button>
           </div>
         </div>
       ) : (
         <>
-          {/* Habit-Symptom Connection Cards */}
-          <div>
-            <h2 className="text-base font-bold text-slate-800 mb-4">How Your Habits Affect Your Symptoms</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {insightCards.map((card, idx) => {
+          {/* Summary Stats Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-xs font-bold text-slate-500 uppercase">Wellness Score</div>
+              <div className="text-2xl font-extrabold text-teal-800 mt-1">
+                {analytics.lifestyle?.has_data ? `${analytics.lifestyle.wellness_score} / 100` : 'No Logs'}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">Composite of sleep, water, stress &amp; activity</p>
+            </div>
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-xs font-bold text-slate-500 uppercase">Avg Symptom Severity</div>
+              <div className="text-2xl font-extrabold text-rose-700 mt-1">
+                {analytics.has_symptoms ? `${analytics.symptoms.average_severity} / 10` : 'No Logs'}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {analytics.has_symptoms ? `Overall level: ${analytics.symptoms.severity_level}` : 'Log symptoms to compute'}
+              </p>
+            </div>
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-xs font-bold text-slate-500 uppercase">Cycle Regularity Score</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                {analytics.has_cycles ? `${analytics.cycle.regularity_score} / 100` : 'No Logs'}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {analytics.has_cycles ? `Std variance: ${analytics.cycle.cycle_variance} days` : 'Log cycle history'}
+              </p>
+            </div>
+            <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-xs font-bold text-slate-500 uppercase">Paired Days Analyzed</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                {analytics.lifestyle?.paired_days ?? 0} days
+              </div>
+              <p className="text-[11px] text-slate-500 mt-1">Overlapping lifestyle + symptom log dates</p>
+            </div>
+          </div>
+
+          {/* Interactive Charts Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+            <div className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Symptom Severity Trends</h2>
+                <p className="text-xs text-slate-500">Bloating, fatigue, and acne scores over recent logged dates (0-10)</p>
+              </div>
+              {symptomTrends.length > 0 ? (
+                <div className="h-64 sm:h-72 w-full">
+                  <Line data={symptomChartData} options={{ ...chartOptions, scales: { y: { min: 0, max: 10 } } }} />
+                </div>
+              ) : (
+                <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                  No symptom entries logged yet.
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Recent Daily Habits</h2>
+                <p className="text-xs text-slate-500">Sleep (hrs), hydration (L), and stress (1-10)</p>
+              </div>
+              {lifestyleTrends.length > 0 ? (
+                <div className="h-64 sm:h-72 w-full">
+                  <Bar data={lifestyleChartData} options={chartOptions} />
+                </div>
+              ) : (
+                <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                  No lifestyle logs recorded yet.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Cycle Length Comparison + Exam Stress Analysis */}
+          {cycleHistory.length > 0 && (
+            <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="w-5 h-5 text-rose-600" aria-hidden="true" />
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Historical Cycle Length Comparison</h2>
+                  <p className="text-xs text-slate-500">Recorded cycle durations in days across logged periods</p>
+                </div>
+              </div>
+              <div className="h-56 w-full">
+                <Bar data={cycleChartData} options={chartOptions} />
+              </div>
+            </div>
+          )}
+
+          {/* Pearson Correlation Cards */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-800">Statistical Habit-Symptom Correlations</h2>
+              <span className="text-xs text-slate-500 inline-flex items-center gap-1">
+                <Info className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />
+                Pearson r requires at least 3 paired days with variation
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {correlationCards.map((card) => {
                 const Icon = card.icon;
+                const d = card.data || {};
+                const coef = d.coefficient;
+                const insufficient = d.insufficient_data !== false || coef === null || coef === undefined;
+                const barPct = insufficient ? 0 : Math.min(100, Math.round(Math.abs(coef) * 100));
+
                 return (
-                  <div key={idx} className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                    <div className="flex justify-between items-center">
-                      <div className={`w-9 h-9 rounded-xl ${card.color} flex items-center justify-center`}>
-                        <Icon className="w-4 h-4" />
+                  <div key={card.key} className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-3 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center gap-2">
+                        <div className={`w-9 h-9 rounded-xl ${card.color} flex items-center justify-center shrink-0`}>
+                          <Icon className="w-4 h-4" aria-hidden="true" />
+                        </div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                          {card.badge}
+                        </span>
                       </div>
-                      <span className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${card.badgeColor}`}>
-                        {card.badge}
-                      </span>
+
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-800">{card.title}</h3>
+                        <div className="text-xs font-extrabold text-teal-800 mt-1">
+                          {insufficient ? 'Need 3+ paired days' : `Pearson r = ${coef} (n = ${d.sample_size})`}
+                        </div>
+                        <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                          {d.insight || 'Log paired lifestyle and symptom entries to calculate correlation.'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">{card.title}</h4>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">{card.description}</p>
+
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden pt-0">
+                      <div className="bg-teal-700 h-full rounded-full transition-all duration-500" style={{ width: `${barPct}%` }} />
                     </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div className={`${card.barColor} h-full rounded-full`} style={{ width: card.barWidth }}></div>
-                    </div>
-                    <p className="text-[11px] text-teal-700 font-medium">&#128161; {card.tip}</p>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Chart + Triggers */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">Your Symptoms Over Time</h3>
-                  <p className="text-xs text-slate-500">How your bloating, tiredness, and skin have been each day</p>
-                </div>
-                <div className="flex items-center gap-4 text-xs font-semibold">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-rose-500"></span><span>Bloating</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-teal-700"></span><span>Tiredness</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-amber-400"></span><span>Skin / Acne</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-6 pb-2">
-                <div className="h-64 w-full flex items-end justify-between gap-2 border-b border-slate-200 pb-2 px-2">
-                  {analytics.symptom_trends.map((item, idx) => (
-                    <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
-                      <div className="w-full flex items-end justify-center gap-1 h-48">
-                        <div className="w-2.5 bg-rose-500 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${((item.bloating || 0) / 10) * 100}%` }} title={`Bloating: ${item.bloating}/10`}></div>
-                        <div className="w-2.5 bg-teal-700 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${((item.fatigue || 0) / 10) * 100}%` }} title={`Tiredness: ${item.fatigue}/10`}></div>
-                        <div className="w-2.5 bg-amber-400 rounded-t-md transition-all group-hover:opacity-80" style={{ height: `${((item.acne || 0) / 10) * 100}%` }} title={`Skin: ${item.acne}/10`}></div>
-                      </div>
-                      <span className="text-[10px] font-semibold text-slate-400 block mt-2">{item.date}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">
-                &#128161; <strong>Keep logging:</strong> The more days you log, the more clearly we can see what is helping and what is making things harder for you.
+          {examAnalysis && (
+            <div className="p-5 sm:p-6 rounded-3xl bg-amber-50/70 border border-amber-200 space-y-2 text-xs text-amber-900">
+              <div className="font-bold uppercase tracking-wider text-amber-800">High-Stress Period Comparison</div>
+              <p>
+                Average stress during marked high-stress weeks: <strong>{examAnalysis.avg_stress_during_exams}/10</strong> vs. normal weeks: <strong>{examAnalysis.avg_stress_normal}/10</strong>. {examAnalysis.recommendation}
               </p>
             </div>
-
-            <div className="lg:col-span-4 space-y-6">
-              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="w-5 h-5 text-teal-700" />
-                  <h3 className="text-sm font-bold text-slate-800">What Is Triggering Your Symptoms</h3>
-                </div>
-                <div className="space-y-3">
-                  {analytics.primary_triggers && analytics.primary_triggers.length > 0 ? (
-                    analytics.primary_triggers.map((t, idx) => (
-                      <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-                        <div className="flex justify-between items-start">
-                          <span className="text-xs font-bold text-slate-900">{t.trigger}</span>
-                          <span className="text-[10px] font-extrabold text-teal-700 px-2 py-0.5 rounded-full bg-teal-50 border border-teal-100">{t.confidence} likely</span>
-                        </div>
-                        <p className="text-xs text-slate-600">{t.impact}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="p-4 text-xs text-slate-500 bg-slate-50 rounded-xl">
-                      Log at least 3 days in a row and we will start showing you exactly which habits or foods are making your symptoms better or worse.
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="p-5 rounded-3xl bg-teal-50/70 border border-teal-200/80 space-y-2">
-                <span className="text-[11px] font-bold text-teal-800 uppercase tracking-wider">You are doing great! &#127800;</span>
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  Every entry you make helps us learn more about your body. Small changes like drinking more water or sleeping earlier can add up to big improvements over time.
-                </p>
-              </div>
-            </div>
-          </div>
+          )}
         </>
       )}
     </div>
