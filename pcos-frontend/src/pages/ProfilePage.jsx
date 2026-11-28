@@ -10,6 +10,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
+import StickyActionBar from '../components/StickyActionBar';
 
 export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast }) {
   const hasEditedRef = useRef(false);
@@ -473,36 +474,38 @@ export default function ProfilePage({ user, onUpdateUser, onLogout, onShowToast 
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-          <button
-            type="button"
-            onClick={handleExportData}
-            disabled={isExporting}
-            aria-busy={isExporting}
-            className="femora-btn-secondary femora-btn-block sm:w-auto min-h-[48px] rounded-2xl text-xs font-bold px-6"
-          >
-            {isExporting ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>Export Health Records (JSON)</span>
-          </button>
+        <StickyActionBar variant="page">
+          <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-3">
+            <button
+              type="button"
+              onClick={handleExportData}
+              disabled={isExporting}
+              aria-busy={isExporting}
+              className="femora-btn-secondary femora-btn-block sm:w-auto min-h-[48px] rounded-2xl text-xs font-bold px-6"
+            >
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Export Health Records (JSON)</span>
+            </button>
 
-          <button
-            type="submit"
-            disabled={isSaving}
-            aria-busy={isSaving}
-            className="femora-btn-primary femora-btn-block sm:w-auto min-h-[48px] rounded-2xl px-8"
-          >
-            {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>Save Profile Changes</span>
-          </button>
-        </div>
+            <button
+              type="submit"
+              disabled={isSaving}
+              aria-busy={isSaving}
+              className="femora-btn-primary femora-btn-block sm:w-auto min-h-[48px] rounded-2xl px-8"
+            >
+              {isSaving ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Save Profile Changes</span>
+            </button>
+          </div>
+        </StickyActionBar>
       </form>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
+import StickyActionBar from '../components/StickyActionBar';
 
 const CRITERIA = [
   {
@@ -258,20 +259,22 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
                 style={{ width: `${(checkedCount / 5) * 100}%` }}
               />
             </div>
-            <button
-              type="button"
-              onClick={runRiskCalculation}
-              disabled={isEvaluating}
-              aria-busy={isEvaluating}
-              className="femora-btn-primary femora-btn-block min-h-[48px] rounded-2xl font-extrabold"
-            >
-              {isEvaluating ? (
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-              ) : (
-                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>Generate Informational Risk Summary</span>
-            </button>
+            <StickyActionBar variant="card">
+              <button
+                type="button"
+                onClick={runRiskCalculation}
+                disabled={isEvaluating}
+                aria-busy={isEvaluating}
+                className="femora-btn-primary femora-btn-block min-h-[48px] rounded-2xl font-extrabold"
+              >
+                {isEvaluating ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>Generate Informational Risk Summary</span>
+              </button>
+            </StickyActionBar>
           </div>
         </div>
 

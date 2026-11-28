@@ -11,6 +11,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api, toLocalIso } from '../services/api';
+import StickyActionBar from '../components/StickyActionBar';
 
 const DRAFT_KEY = 'pcos_symptom_draft';
 
@@ -336,19 +337,21 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={isSaving}
-              aria-busy={isSaving}
-              className="femora-btn-primary femora-btn-block min-h-[48px] rounded-2xl"
-            >
-              {isSaving ? (
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-              ) : (
-                <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>Save Symptoms for {symptoms.log_date}</span>
-            </button>
+            <StickyActionBar variant="card">
+              <button
+                type="submit"
+                disabled={isSaving}
+                aria-busy={isSaving}
+                className="femora-btn-primary femora-btn-block min-h-[48px] rounded-2xl"
+              >
+                {isSaving ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                ) : (
+                  <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>Save Symptoms for {symptoms.log_date}</span>
+              </button>
+            </StickyActionBar>
           </div>
         </form>
 

@@ -214,21 +214,45 @@ html[data-kbd="1"] .bottom-nav {
   position: sticky;
   bottom: var(--bottom-offset);
   z-index: 35;
-  margin-inline: -1.25rem;
-  padding: 0.75rem 1.25rem;
+  padding-block: 0.75rem;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   border-top: 1px solid #E2E8F0;
 }
 
+.sticky-actions--card {
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  border-bottom-left-radius: 1.5rem;
+  border-bottom-right-radius: 1.5rem;
+}
+
+.sticky-actions--page {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .sticky-actions--card {
+    margin-inline: -2rem;
+    padding-inline: 2rem;
+  }
+
+  .sticky-actions--page {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+
 @media (min-width: 1280px) {
   .sticky-actions {
     position: static;
-    margin: 0;
+    margin-inline: 0;
     padding: 0;
     background: none;
     border: 0;
     backdrop-filter: none;
+    border-radius: 0;
   }
 }
 

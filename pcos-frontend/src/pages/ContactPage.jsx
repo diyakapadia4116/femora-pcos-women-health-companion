@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, MapPin, Send, MessageSquare, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
 import Footer from '../components/Footer';
+import StickyActionBar from '../components/StickyActionBar';
 
 export default function ContactPage({ setCurrentRoute, onShowToast }) {
   const [form, setForm] = useState({ name: '', email: '', subject: 'Clinical Inquiry', message: '' });
@@ -175,19 +176,21 @@ export default function ContactPage({ setCurrentRoute, onShowToast }) {
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={isSending}
-                aria-busy={isSending}
-                className="femora-btn-primary femora-btn-block min-h-[48px] rounded-xl"
-              >
-                {isSending ? (
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                ) : (
-                  <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>Send Message</span>
-              </button>
+              <StickyActionBar variant="card">
+                <button
+                  type="submit"
+                  disabled={isSending}
+                  aria-busy={isSending}
+                  className="femora-btn-primary femora-btn-block min-h-[48px] rounded-xl"
+                >
+                  {isSending ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>Send Message</span>
+                </button>
+              </StickyActionBar>
             </form>
           </div>
         </div>

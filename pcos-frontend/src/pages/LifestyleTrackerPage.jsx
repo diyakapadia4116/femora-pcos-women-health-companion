@@ -14,6 +14,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api, toLocalIso } from '../services/api';
+import StickyActionBar from '../components/StickyActionBar';
 
 const LIFESTYLE_DRAFT_KEY = 'pcos_lifestyle_draft';
 
@@ -455,6 +456,24 @@ export default function LifestyleTrackerPage({ onShowToast }) {
             </label>
           </div>
         </div>
+
+        <StickyActionBar variant="page">
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSaving}
+              aria-busy={isSaving}
+              className="femora-btn-primary femora-btn-block sm:w-auto px-8"
+            >
+              {isSaving ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>Save Daily Log</span>
+            </button>
+          </div>
+        </StickyActionBar>
       </form>
 
       {/* Progress Visualization + Historical Records */}

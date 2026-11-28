@@ -15,6 +15,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { api, parseLocalIso, toLocalIso } from '../services/api';
+import StickyActionBar from '../components/StickyActionBar';
 
 export default function CycleTrackerPage({ onShowToast }) {
   const [cycleData, setCycleData] = useState(null);
@@ -467,44 +468,46 @@ export default function CycleTrackerPage({ onShowToast }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap justify-between items-center gap-3 pt-2">
-            {editingId ? (
-              <button
-                type="button"
-                onClick={() => handleDeleteCycle(editingId)}
-                className="femora-btn-danger femora-btn-sm px-3"
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-                <span>Delete this entry</span>
-              </button>
-            ) : <div />}
+          <StickyActionBar variant="card" className="pt-2">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              {editingId ? (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCycle(editingId)}
+                  className="femora-btn-danger femora-btn-sm px-3"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Delete this entry</span>
+                </button>
+              ) : <div className="hidden sm:block" />}
 
-            <div className="flex flex-col-reverse sm:flex-row gap-3 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowLogForm(false);
-                  setEditingId(null);
-                }}
-                className="femora-btn-secondary femora-btn-sm femora-btn-block sm:w-auto px-5"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving || !newLog.start_date}
-                aria-busy={isSaving}
-                className="femora-btn-primary femora-btn-sm femora-btn-block sm:w-auto px-6"
-              >
-                {isSaving ? (
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-                ) : (
-                  <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{editingId ? 'Update Entry' : 'Save Entry'}</span>
-              </button>
+              <div className="flex flex-col-reverse sm:flex-row gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLogForm(false);
+                    setEditingId(null);
+                  }}
+                  className="femora-btn-secondary femora-btn-sm femora-btn-block sm:w-auto px-5"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving || !newLog.start_date}
+                  aria-busy={isSaving}
+                  className="femora-btn-primary femora-btn-sm femora-btn-block sm:w-auto px-6"
+                >
+                  {isSaving ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{editingId ? 'Update Entry' : 'Save Entry'}</span>
+                </button>
+              </div>
             </div>
-          </div>
+          </StickyActionBar>
         </form>
       )}
 
