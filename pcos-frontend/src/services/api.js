@@ -376,11 +376,13 @@ export const api = {
         current_day: data.cycle.current_cycle_day,
         has_started_cycle: data.cycle.has_started_cycle ?? data.cycle.current_cycle_day > 0,
         current_phase: data.cycle.current_phase,
+        cycle_length: data.cycle.active_cycle_length || data.cycle.avg_cycle_length || 28,
+        period_duration: data.cycle.active_period_duration || data.cycle.avg_period_duration || 5,
         next_period_days: daysUntilNext,
         next_period_date: nextDate
           ? nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
           : null,
-        regularity: `${data.cycle.avg_cycle_length} days (${historyCount} cycle${historyCount > 1 ? 's' : ''} tracked)`
+        regularity: `${data.cycle.active_cycle_length || data.cycle.avg_cycle_length} days (${historyCount} cycle${historyCount > 1 ? 's' : ''} tracked)`
       };
     }
 
@@ -512,11 +514,14 @@ export const api = {
       current_phase: analytics.current_phase,
       days_until_next: analytics.days_until_next ?? null,
       phase_description: analytics.phase_description,
-      predicted_cycle_length: analytics.avg_cycle_length || 28,
-      avg_period_duration: analytics.avg_period_duration || 5,
+      predicted_cycle_length: analytics.active_cycle_length || analytics.avg_cycle_length || 28,
+      active_cycle_length: analytics.active_cycle_length || analytics.avg_cycle_length || 28,
+      avg_cycle_length: analytics.avg_cycle_length || 28,
+      avg_period_duration: analytics.active_period_duration || analytics.avg_period_duration || 5,
+      active_period_duration: analytics.active_period_duration || analytics.avg_period_duration || 5,
       regularity_status:
         history.length > 1
-          ? `Estimated avg ${analytics.avg_cycle_length} days across ${history.length} cycles`
+          ? `Repeating every ${analytics.active_cycle_length || analytics.avg_cycle_length}d · avg ${analytics.avg_cycle_length}d`
           : 'Initial baseline cycle',
       next_period_estimate: nextDate
         ? nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
