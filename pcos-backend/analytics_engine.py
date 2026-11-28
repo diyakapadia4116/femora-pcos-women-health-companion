@@ -14,6 +14,7 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
     if not cycle_logs:
         return {
             "has_data": False,
+            "has_started_cycle": False,
             "current_cycle_day": 0,
             "current_phase": "Awaiting First Period Date",
             "phase_description": "Log your period start date to calculate your active hormonal cycle day and personalized predictions.",
@@ -21,6 +22,7 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
             "avg_period_duration": 5,
             "cycle_variance": 0.0,
             "regularity_score": 0,
+            "days_until_next": None,
             "last_period_start": None,
             "next_predicted_start": None,
             "ovulation_predicted_date": None,
@@ -33,45 +35,68 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
         }
 
     sorted_logs = sorted(cycle_logs, key=lambda x: x.start_date, reverse=True)
-    latest_log = sorted_logs[0]
-    last_start = latest_log.start_date
+    started_logs = [c for c in sorted_logs if c.start_date and c.start_date <= today]
+    upcoming_logs = sorted(
+        [c for c in cycle_logs if c.start_date and c.start_date > today],
+        key=lambda x: x.start_date,
+    )
+    reference_log = started_logs[0] if started_logs else sorted_logs[0]
 
     lengths = [c.cycle_length for c in cycle_logs if c.cycle_length and c.cycle_length > 0]
     durations = [c.period_duration for c in cycle_logs if c.period_duration and c.period_duration > 0]
-    
-    avg_length = int(np.round(np.mean(lengths))) if lengths else (latest_log.cycle_length if latest_log.cycle_length and latest_log.cycle_length > 0 else 28)
-    avg_period_duration = int(np.round(np.mean(durations))) if durations else (latest_log.period_duration if latest_log.period_duration and latest_log.period_duration > 0 else 5)
+
+    avg_length = int(np.round(np.mean(lengths))) if lengths else (reference_log.cycle_length if reference_log.cycle_length and reference_log.cycle_length > 0 else 28)
+    avg_period_duration = int(np.round(np.mean(durations))) if durations else (reference_log.period_duration if reference_log.period_duration and reference_log.period_duration > 0 else 5)
     cycle_variance = float(np.round(np.std(lengths), 1)) if len(lengths) > 1 else 0.0
     regularity_score = max(30, min(98, int(100 - (cycle_variance * 7.5)))) if len(lengths) > 1 else 95
 
-    # Days into current cycle from the latest period start
-    days_since_start = (today - last_start).days
-    current_cycle_day = max(1, days_since_start + 1)
+    if started_logs:
+        last_start = started_logs[0].start_date
+        has_started_cycle = True
+        days_since_start = (today - last_start).days
+        current_cycle_day = days_since_start + 1
+        next_cycle_start = (
+            upcoming_logs[0].start_date
+            if upcoming_logs
+            else (last_start + datetime.timedelta(days=avg_length))
+        )
 
-    # Next predicted cycle start based on user cycle length
-    next_cycle_start = last_start + datetime.timedelta(days=avg_length)
+        # Determine Hormonal Phase (guarded for short cycles)
+        ovulation_window_start = max(avg_period_duration + 1, avg_length - 16)
+        ovulation_window_end = max(ovulation_window_start + 1, avg_length - 12)
+
+        if current_cycle_day <= avg_period_duration:
+            phase = "Menstrual Phase"
+            phase_desc = "Your body is shedding the uterine lining. Rest, gentle hydration, and iron-rich foods support recovery."
+        elif current_cycle_day < ovulation_window_start:
+            phase = "Follicular Phase"
+            phase_desc = "Estrogen is rising. Energy levels and focus are expected to peak. Great time for cardio and creative work."
+        elif ovulation_window_start <= current_cycle_day <= ovulation_window_end:
+            phase = "Ovulatory Phase"
+            phase_desc = "LH surge and ovulation window. Highest chance of conception. Metabolic energy is elevated."
+        else:
+            phase = "Luteal Phase"
+            phase_desc = "Progesterone rises. You may experience increased appetite or mild PMS. Prioritize magnesium and calming routines."
+        last_period_start_iso = last_start.isoformat()
+    else:
+        # Only future period date(s) logged so far — do not mislabel today as Day 1 / Menstrual Phase
+        has_started_cycle = False
+        next_cycle_start = upcoming_logs[0].start_date
+        days_until = (next_cycle_start - today).days
+        current_cycle_day = 0
+        phase = "Upcoming Period"
+        phase_desc = (
+            f"Your scheduled period starts on {next_cycle_start.strftime('%B %d, %Y')} "
+            f"(in {days_until} day{'s' if days_until != 1 else ''}). "
+            "Log a past period start date to calculate today's active cycle day and phase."
+        )
+        last_period_start_iso = None
 
     # Ovulation prediction (typically 14 days before next cycle)
     ovulation_date = next_cycle_start - datetime.timedelta(days=14)
     fertile_window_start = ovulation_date - datetime.timedelta(days=4)
     fertile_window_end = ovulation_date + datetime.timedelta(days=1)
-
-    # Determine Hormonal Phase (guarded for short cycles)
-    ovulation_window_start = max(avg_period_duration + 1, avg_length - 16)
-    ovulation_window_end = max(ovulation_window_start + 1, avg_length - 12)
-
-    if current_cycle_day <= avg_period_duration:
-        phase = "Menstrual Phase"
-        phase_desc = "Your body is shedding the uterine lining. Rest, gentle hydration, and iron-rich foods support recovery."
-    elif current_cycle_day < ovulation_window_start:
-        phase = "Follicular Phase"
-        phase_desc = "Estrogen is rising. Energy levels and focus are expected to peak. Great time for cardio and creative work."
-    elif ovulation_window_start <= current_cycle_day <= ovulation_window_end:
-        phase = "Ovulatory Phase"
-        phase_desc = "LH surge and ovulation window. Highest chance of conception. Metabolic energy is elevated."
-    else:
-        phase = "Luteal Phase"
-        phase_desc = "Progesterone rises. You may experience increased appetite or mild PMS. Prioritize magnesium and calming routines."
+    days_until_next = max(0, (next_cycle_start - today).days)
 
     history = [
         {
@@ -89,6 +114,7 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
 
     return {
         "has_data": True,
+        "has_started_cycle": has_started_cycle,
         "current_cycle_day": current_cycle_day,
         "current_phase": phase,
         "phase_description": phase_desc,
@@ -96,7 +122,8 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
         "avg_period_duration": avg_period_duration,
         "cycle_variance": cycle_variance,
         "regularity_score": regularity_score,
-        "last_period_start": last_start.isoformat(),
+        "days_until_next": days_until_next,
+        "last_period_start": last_period_start_iso,
         "next_predicted_start": next_cycle_start.isoformat(),
         "ovulation_predicted_date": ovulation_date.isoformat(),
         "fertile_window": {
@@ -111,10 +138,14 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
                 "description": "Estimated timing based on your logged cycle interval (~14 days before next estimated start)."
             },
             {
-                "title": "Estimated Next Period",
+                "title": "Scheduled Period" if not has_started_cycle or upcoming_logs else "Estimated Next Period",
                 "date": next_cycle_start.strftime("%B %d, %Y"),
                 "category": "Cycle Estimate",
-                "description": "Estimated period arrival date computed from your latest logged cycle length."
+                "description": (
+                    "Upcoming period start date you recorded."
+                    if (not has_started_cycle or upcoming_logs)
+                    else "Estimated period arrival date computed from your latest logged cycle length."
+                ),
             }
         ],
         "history": history
