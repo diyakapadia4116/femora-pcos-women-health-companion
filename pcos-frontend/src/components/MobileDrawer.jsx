@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import {
   LayoutDashboard,
   CalendarDays,
@@ -43,7 +43,7 @@ export default function MobileDrawer({ isOpen, onClose, currentRoute, setCurrent
     initialFocusRef: closeBtnRef,
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (rootRef.current && 'inert' in HTMLElement.prototype) {
       rootRef.current.inert = !isOpen;
     }
@@ -146,8 +146,8 @@ export default function MobileDrawer({ isOpen, onClose, currentRoute, setCurrent
       aria-modal="true"
       aria-hidden={!isOpen}
       aria-label="Application navigation drawer"
-      className={`fixed inset-0 z-50 lg:hidden flex no-print transition-[visibility] duration-250 ${
-        isOpen ? 'visible' : 'invisible pointer-events-none'
+      className={`fixed inset-0 z-50 lg:hidden flex no-print ${
+        isOpen ? 'visible' : 'invisible pointer-events-none transition-[visibility] duration-200'
       }`}
     >
       {/* Backdrop */}

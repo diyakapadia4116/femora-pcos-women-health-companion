@@ -337,7 +337,7 @@ export default function SignupPage({ setCurrentRoute, onLoginSuccess, onShowToas
               <button
                 type="button"
                 onClick={() => setCurrentRoute('login')}
-                className="font-bold text-teal-700 hover:underline min-h-[44px] inline-flex items-center"
+                className="font-bold text-teal-700 hover:underline min-h-[44px] min-w-[44px] px-1.5 inline-flex items-center justify-center"
               >
                 Log In
               </button>

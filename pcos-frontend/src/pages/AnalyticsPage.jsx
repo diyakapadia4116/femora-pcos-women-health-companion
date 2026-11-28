@@ -328,19 +328,21 @@ export default function AnalyticsPage({ setCurrentRoute }) {
                       }}
                     />
                   </div>
-                  <table className="sr-only">
-                    <caption>Symptom Severity Trends Data</caption>
-                    <thead>
-                      <tr><th>Date</th><th>Bloating</th><th>Fatigue</th><th>Acne</th></tr>
-                    </thead>
-                    <tbody>
-                      {symptomTrends.map((t, i) => (
-                        <tr key={i}>
-                          <td>{t.date}</td><td>{t.bloating}</td><td>{t.fatigue}</td><td>{t.acne}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="sr-only">
+                    <table>
+                      <caption>Symptom Severity Trends Data</caption>
+                      <thead>
+                        <tr><th>Date</th><th>Bloating</th><th>Fatigue</th><th>Acne</th></tr>
+                      </thead>
+                      <tbody>
+                        {symptomTrends.map((t, i) => (
+                          <tr key={i}>
+                            <td>{t.date}</td><td>{t.bloating}</td><td>{t.fatigue}</td><td>{t.acne}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </>
               ) : (
                 <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
@@ -363,19 +365,21 @@ export default function AnalyticsPage({ setCurrentRoute }) {
                   >
                     <Bar data={lifestyleChartData} options={chartOptions} />
                   </div>
-                  <table className="sr-only">
-                    <caption>Recent Daily Habits Data</caption>
-                    <thead>
-                      <tr><th>Date</th><th>Sleep (hrs)</th><th>Water (L)</th><th>Stress (1-10)</th></tr>
-                    </thead>
-                    <tbody>
-                      {lifestyleTrends.map((l, i) => (
-                        <tr key={i}>
-                          <td>{l.day || l.date}</td><td>{l.sleep}</td><td>{l.water}</td><td>{l.stress}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="sr-only">
+                    <table>
+                      <caption>Recent Daily Habits Data</caption>
+                      <thead>
+                        <tr><th>Date</th><th>Sleep (hrs)</th><th>Water (L)</th><th>Stress (1-10)</th></tr>
+                      </thead>
+                      <tbody>
+                        {lifestyleTrends.map((l, i) => (
+                          <tr key={i}>
+                            <td>{l.day || l.date}</td><td>{l.sleep}</td><td>{l.water}</td><td>{l.stress}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </>
               ) : (
                 <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-500">
@@ -402,19 +406,21 @@ export default function AnalyticsPage({ setCurrentRoute }) {
               >
                 <Bar data={cycleChartData} options={chartOptions} />
               </div>
-              <table className="sr-only">
-                <caption>Historical Cycle Length Comparison Data</caption>
-                <thead>
-                  <tr><th>Period Start</th><th>Cycle Length (days)</th></tr>
-                </thead>
-                <tbody>
-                  {cycleHistory.map((c, i) => (
-                    <tr key={i}>
-                      <td>{c.start_date}</td><td>{c.cycle_length || 28}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="sr-only">
+                <table>
+                  <caption>Historical Cycle Length Comparison Data</caption>
+                  <thead>
+                    <tr><th>Period Start</th><th>Cycle Length (days)</th></tr>
+                  </thead>
+                  <tbody>
+                    {cycleHistory.map((c, i) => (
+                      <tr key={i}>
+                        <td>{c.start_date}</td><td>{c.cycle_length || 28}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

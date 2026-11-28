@@ -447,7 +447,7 @@ export default function SymptomTrackerPage({ onShowToast, setCurrentRoute }) {
                           daily_notes: item.daily_notes || ''
                         })
                       }
-                      className="text-left min-w-0 flex-1 hover:opacity-80"
+                      className="text-left min-w-0 min-h-[44px] py-1 flex-1 hover:opacity-80"
                     >
                       <div className="font-bold text-slate-800">{item.log_date || 'Entry'}</div>
                       <div className="text-slate-500 text-[11px] truncate">
