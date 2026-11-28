@@ -1,15 +1,49 @@
-import React, { useState, useEffect } from "react";
-import { 
-  ShieldAlert, 
-  CheckCircle2, 
-  FileText, 
-  Sparkles, 
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  ShieldAlert,
+  CheckCircle2,
+  FileText,
+  Download,
+  Sparkles,
   Activity,
-  Heart,
-  AlertTriangle,
-  Info
-} from "lucide-react";
-import { api } from "../services/api";
+  AlertCircle,
+  RefreshCw,
+  Clock
+} from 'lucide-react';
+import { api } from '../services/api';
+
+const CRITERIA = [
+  {
+    key: 'irregular_cycles',
+    group: 'Rotterdam Criterion 1 of 3',
+    title: 'My periods are irregular or frequently delayed (>35 days)',
+    desc: 'Includes cycles consistently longer than 35 days, shorter than 21 days, or missed cycles across months.'
+  },
+  {
+    key: 'hirsutism_or_acne',
+    group: 'Rotterdam Criterion 2 of 3',
+    title: 'Excess facial/body hair growth or persistent adult jawline acne',
+    desc: 'Dark/coarse hair growth on chin, upper lip, chest, or abdomen, or persistent hormonal acne.'
+  },
+  {
+    key: 'polycystic_ultrasound',
+    group: 'Rotterdam Criterion 3 of 3',
+    title: 'Polycystic ovarian appearance noted on an ultrasound scan',
+    desc: 'Only select if a clinician or ultrasound report noted polycystic ovarian morphology.'
+  },
+  {
+    key: 'insulin_resistance_symptoms',
+    group: 'Metabolic Factor',
+    title: 'Fatigue after carbohydrate-rich meals or darkened skin patches',
+    desc: 'Includes acanthosis nigricans (darkened neck/underarm skin) or pronounced sugar crashes.'
+  },
+  {
+    key: 'family_history_pcos',
+    group: 'Family History',
+    title: 'Close relative with PCOS or Type 2 Diabetes',
+    desc: 'Mother, sister, or aunt diagnosed with PCOS or insulin resistance conditions.'
+  }
+];
 
 export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
   const [assessment, setAssessment] = useState({
@@ -21,28 +55,41 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
   });
 
   const [result, setResult] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [isEvaluating, setIsEvaluating] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
-  useEffect(() => {
-    loadSavedRisk();
-  }, []);
-
-  const loadSavedRisk = async () => {
+  const loadData = useCallback(async () => {
     try {
-      const data = await api.getRiskAssessment();
-      if (data && data.has_assessed) {
-        setResult(data);
-        if (data.criteria_inputs) {
-          setAssessment(data.criteria_inputs);
+      setLoading(true);
+      setErrorMsg('');
+      const [latest, hist] = await Promise.all([
+        api.getRiskAssessment(),
+        api.getRiskHistory().catch(() => [])
+      ]);
+      if (latest && latest.has_assessed) {
+        setResult(latest);
+        if (latest.criteria_inputs) {
+          setAssessment((prev) => ({ ...prev, ...latest.criteria_inputs }));
         }
       }
+      setHistory(Array.isArray(hist) ? hist : []);
     } catch (err) {
       console.error(err);
+      setErrorMsg(err.message || 'Unable to load risk assessment data.');
+    } finally {
+      setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleToggle = (key) => {
-    setAssessment(prev => ({ ...prev, [key]: !prev[key] }));
+    setAssessment((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const runRiskCalculation = async () => {
@@ -50,249 +97,286 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
     try {
       const res = await api.calculateRisk(assessment);
       setResult(res);
+      const updatedHistory = await api.getRiskHistory().catch(() => []);
+      setHistory(Array.isArray(updatedHistory) ? updatedHistory : []);
       if (onShowToast) {
-        onShowToast("Your health check is done and saved!");
+        onShowToast('Informational screening assessment saved.');
       }
     } catch (err) {
       console.error(err);
+      if (onShowToast) {
+        onShowToast(err.message || 'Could not calculate risk assessment. Please try again.', 'error');
+      }
     } finally {
       setIsEvaluating(false);
     }
   };
 
-  const criteria = [
-    {
-      key: "irregular_cycles",
-      group: "Sign 1 of 3",
-      title: "My periods are very irregular or I often skip them",
-      desc: "For example, your period comes every 35 days or more, or sometimes does not come at all for months."
-    },
-    {
-      key: "hirsutism_or_acne",
-      group: "Sign 2 of 3",
-      title: "I have extra hair growth on my face or body, or severe acne",
-      desc: "This includes thick or dark hair on the chin, upper lip, chest, or stomach, or adult acne that does not go away easily."
-    },
-    {
-      key: "polycystic_ultrasound",
-      group: "Sign 3 of 3",
-      title: "A doctor told me I have small cysts on my ovaries (on ultrasound)",
-      desc: "This means a scan showed many small fluid-filled sacs in your ovaries. You do not need to have symptoms to have this."
-    },
-    {
-      key: "insulin_resistance_symptoms",
-      group: "Extra Sign",
-      title: "I feel very tired after eating, or have dark patches on my skin",
-      desc: "Dark skin on your neck, underarms, or groin, or feeling extremely sleepy and craving sugar after meals, are signs your body may struggle with sugar."
-    },
-    {
-      key: "family_history_pcos",
-      group: "Family History",
-      title: "My mother, sister, or aunt has PCOS or Type 2 Diabetes",
-      desc: "PCOS and blood sugar problems can run in families. Having a close relative with these conditions increases your chances slightly."
+  const handleExportRiskPdf = async () => {
+    setIsExportingPdf(true);
+    try {
+      const [fullReport, { generateFemoraPdfReport }] = await Promise.all([
+        api.getDoctorReport(),
+        import('../utils/pdfReportGenerator'),
+      ]);
+      const payload = {
+        ...fullReport,
+        risk_assessment: result || fullReport.risk_assessment,
+        risk_history: history.length > 0 ? history : fullReport.risk_history,
+      };
+      const { filename } = await generateFemoraPdfReport(payload);
+      if (onShowToast) {
+        onShowToast(`Saved personalized risk PDF as ${filename}.`);
+      }
+    } catch (err) {
+      console.error(err);
+      if (onShowToast) {
+        onShowToast(err.message || 'Could not export risk report PDF.', 'error');
+      }
+    } finally {
+      setIsExportingPdf(false);
     }
-  ];
+  };
 
   const checkedCount = Object.values(assessment).filter(Boolean).length;
-  const mainCriteriaCount = [assessment.irregular_cycles, assessment.hirsutism_or_acne, assessment.polycystic_ultrasound].filter(Boolean).length;
+  const mainCriteriaCount = [
+    assessment.irregular_cycles,
+    assessment.hirsutism_or_acne,
+    assessment.polycystic_ultrasound
+  ].filter(Boolean).length;
+
+  if (loading && !result && history.length === 0) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
+        <div className="h-32 bg-white rounded-3xl border border-slate-200/80" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 h-96 bg-white rounded-3xl border border-slate-200/80" />
+          <div className="lg:col-span-5 h-96 bg-white rounded-3xl border border-slate-200/80" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Header */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-teal-800 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
-            PCOS Health Check
-          </span>
-        </div>
+      <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-teal-800 px-3 py-1 bg-teal-50 rounded-full border border-teal-100">
+          Informational PCOS Screening
+        </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          How Are You Feeling? Let Us Check Together
+          PCOS Risk &amp; Rotterdam Checklist
         </h1>
-        <p className="text-sm text-slate-500">
-          Answer a few simple questions about how you have been feeling. We will use your answers to help you understand your health better. This is not a medical test, but it can be a helpful starting point to talk to your doctor.
+        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          Select the markers that reflect your experience. This score is strictly for educational tracking and consultation preparation — it is not a medical diagnosis. Always consult a qualified physician for clinical evaluation.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {errorMsg && (
+        <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4 text-xs text-rose-800">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="min-h-[36px] px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold inline-flex items-center gap-1"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
-        {/* Left: Questions */}
-        <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
-          <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+        {/* Left: Accessible Checklist */}
+        <div className="lg:col-span-7 bg-white p-5 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs space-y-6">
+          <div className="flex flex-wrap justify-between items-center gap-3 pb-3 border-b border-slate-100">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Pick What Applies to You</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Tick the ones that sound familiar. You can change your answers any time.</p>
+              <h2 className="text-lg font-bold text-slate-900">Self-Reported Indicators</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Select all items that apply and calculate an informational score.</p>
             </div>
             <button
+              type="button"
               onClick={runRiskCalculation}
               disabled={isEvaluating}
-              className="px-4 py-2 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-full bg-teal-700 text-white font-bold text-xs hover:bg-teal-800 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              <Activity className="w-3.5 h-3.5" />
-              <span>{isEvaluating ? "Checking..." : "Check My Health"}</span>
+              <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isEvaluating ? 'Calculating...' : 'Calculate Summary'}</span>
             </button>
           </div>
 
-          <div className="space-y-4">
-            {criteria.map((item) => {
-              const isChecked = assessment[item.key];
+          <div className="space-y-3">
+            {CRITERIA.map((item) => {
+              const isChecked = Boolean(assessment[item.key]);
+              const inputId = `risk-${item.key}`;
               return (
-                <div
+                <label
                   key={item.key}
-                  onClick={() => handleToggle(item.key)}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 ${
+                  htmlFor={inputId}
+                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3.5 min-h-[44px] ${
                     isChecked
-                      ? "bg-teal-50/50 border-teal-500 shadow-xs"
-                      : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                      ? 'bg-teal-50/60 border-teal-600 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <input
+                    id={inputId}
                     type="checkbox"
                     checked={isChecked}
-                    onChange={() => {}}
+                    onChange={() => handleToggle(item.key)}
                     className="w-5 h-5 mt-0.5 text-teal-700 rounded border-slate-300 focus:ring-teal-700 shrink-0 cursor-pointer"
                   />
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800 bg-teal-100/60 px-2 py-0.5 rounded-full">
                       {item.group}
                     </span>
-                    <h4 className="text-sm font-bold text-slate-900 mt-1">{item.title}</h4>
+                    <div className="text-sm font-bold text-slate-900 mt-1">{item.title}</div>
                     <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{item.desc}</p>
                   </div>
-                </div>
+                </label>
               );
             })}
           </div>
 
-          {/* Progress bar showing how many ticked */}
-          <div className="pt-2 space-y-2">
+          <div className="pt-2 space-y-3">
             <div className="flex justify-between text-xs text-slate-500">
-              <span>{checkedCount} of 5 signs ticked</span>
-              <span className="font-semibold text-teal-700">{mainCriteriaCount} main signs selected</span>
+              <span>{checkedCount} of 5 indicators selected</span>
+              <span className="font-semibold text-teal-700">{mainCriteriaCount} of 3 Rotterdam items selected</span>
             </div>
             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
               <div
                 className="bg-teal-700 h-full rounded-full transition-all duration-500"
                 style={{ width: `${(checkedCount / 5) * 100}%` }}
-              ></div>
+              />
             </div>
             <button
+              type="button"
               onClick={runRiskCalculation}
               disabled={isEvaluating}
-              className="w-full py-3.5 rounded-2xl bg-teal-700 text-white font-extrabold text-sm hover:bg-teal-800 transition-all shadow-md flex items-center justify-center gap-2 active:scale-98 cursor-pointer"
+              className="w-full min-h-[48px] py-3.5 rounded-2xl bg-teal-700 text-white font-extrabold text-sm hover:bg-teal-800 transition-all shadow-md flex items-center justify-center gap-2 active:scale-98 disabled:opacity-60 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>{isEvaluating ? "Checking your answers..." : "See My Health Check Results"}</span>
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <span>{isEvaluating ? 'Calculating...' : 'Generate Informational Risk Summary'}</span>
             </button>
           </div>
         </div>
 
-        {/* Right: Result */}
+        {/* Right: Results + Historical Assessments */}
         <div className="lg:col-span-5 space-y-6">
-
           {result ? (
-            <div className="p-6 sm:p-8 bg-gradient-to-br from-teal-800 to-teal-900 text-white rounded-3xl shadow-xl space-y-6 animate-fadeIn">
-              <div className="flex justify-between items-start">
+            <div className="p-6 sm:p-8 bg-gradient-to-br from-teal-800 to-teal-900 text-white rounded-3xl shadow-xl space-y-5 animate-fadeIn">
+              <div className="flex justify-between items-start gap-3">
                 <div>
-                  <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">Your Result</span>
-                  <h3 className="text-2xl font-extrabold mt-1">{result.risk_level || "Checked"}</h3>
+                  <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">Informational Result</span>
+                  <h2 className="text-2xl font-extrabold mt-1">{result.risk_level || 'Assessed'}</h2>
+                  {result.assessment_date && (
+                    <p className="text-[11px] text-teal-200 mt-0.5">Recorded {result.assessment_date}</p>
+                  )}
                 </div>
-                <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-emerald-300 font-extrabold text-lg border border-white/20">
-                  {result.risk_score || 0}%
+                <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-emerald-300 font-extrabold text-lg shrink-0">
+                  {result.risk_score ?? 0}%
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-2">
-                <div className="text-xs font-bold text-teal-200 uppercase tracking-wider">What This Means</div>
+              <div className="p-4 rounded-2xl bg-white/10 border border-white/15 space-y-2">
+                <div className="text-xs font-bold text-teal-200 uppercase tracking-wider">Rotterdam Marker Count</div>
                 <div className="text-sm font-bold text-white">
-                  {result.criteria_count || 0} out of 3 main signs found
+                  {result.criteria_count ?? 0} of 3 primary markers selected
                   {result.rotterdam_met
-                    ? <span className="text-emerald-300"> — worth discussing with a doctor</span>
-                    : <span className="text-teal-200"> — below the main threshold</span>}
+                    ? <span className="text-emerald-300"> — advisable to review with a clinician</span>
+                    : <span className="text-teal-200"> — below 2-marker threshold</span>}
                 </div>
-                <div className="text-xs text-teal-100 font-medium">{result.phenotype || "Your personal health pattern"}</div>
+                <div className="text-xs text-teal-100 font-medium">{result.phenotype}</div>
               </div>
 
               {result.sub_risks && (
-                <div className="space-y-3 pt-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-teal-200">Other Things to Watch</div>
+                <div className="space-y-3 pt-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-teal-200">Factor Summary</div>
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-teal-100">
-                      <span>Blood sugar sensitivity</span>
-                      <span className="font-bold text-white">{result.sub_risks.insulin_resistance || "Low"}</span>
+                      <span>Insulin sensitivity factor</span>
+                      <span className="font-bold text-white">{result.sub_risks.insulin_resistance || 'Lower'}</span>
                     </div>
                     <div className="w-full bg-teal-950/60 h-2 rounded-full overflow-hidden">
                       <div
                         className="bg-amber-400 h-full rounded-full transition-all duration-500"
                         style={{
-                          width: (result.sub_risks.insulin_resistance || "").includes("Elevated") || result.sub_risks.insulin_resistance === "High"
-                            ? "85%"
-                            : (result.sub_risks.insulin_resistance || "").includes("Moderate")
-                              ? "50%"
-                              : "20%"
+                          width: String(result.sub_risks.insulin_resistance).includes('Elevated') ? '80%' : '25%'
                         }}
-                      ></div>
+                      />
                     </div>
-                    <p className="text-[11px] text-teal-200">How well your body handles sugar and carbs</p>
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-teal-100">
-                      <span>Overall body health</span>
-                      <span className="font-bold text-white">{result.sub_risks.metabolic_syndrome || "Low"}</span>
+                      <span>BMI metabolic factor</span>
+                      <span className="font-bold text-white">{result.sub_risks.metabolic_syndrome || 'Lower'}</span>
                     </div>
                     <div className="w-full bg-teal-950/60 h-2 rounded-full overflow-hidden">
                       <div
                         className="bg-emerald-400 h-full rounded-full transition-all duration-500"
                         style={{
-                          width: (result.sub_risks.metabolic_syndrome || "").includes("Elevated") || result.sub_risks.metabolic_syndrome === "High"
-                            ? "80%"
-                            : (result.sub_risks.metabolic_syndrome || "").includes("Moderate")
-                              ? "45%"
-                              : "15%"
+                          width: String(result.sub_risks.metabolic_syndrome).includes('Elevated')
+                            ? '80%'
+                            : String(result.sub_risks.metabolic_syndrome).includes('Moderate')
+                            ? '50%'
+                            : '20%'
                         }}
-                      ></div>
+                      />
                     </div>
-                    <p className="text-[11px] text-teal-200">A general check of things like weight, blood pressure, and energy levels</p>
                   </div>
                 </div>
               )}
 
-              <button
-                onClick={() => setCurrentRoute("reports")}
-                className="w-full py-3 rounded-xl bg-white text-teal-900 font-bold text-xs hover:bg-teal-50 transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer"
-              >
-                <FileText className="w-4 h-4" />
-                <span>Save a Summary to Show My Doctor</span>
-              </button>
+              <div className="p-3 rounded-xl bg-teal-950/50 border border-teal-700/60 text-[11px] text-teal-100 leading-relaxed">
+                Non-diagnostic notice: This screening summary reflects your self-reported entries and does not constitute a medical diagnosis.
+              </div>
+
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleExportRiskPdf}
+                  disabled={isExportingPdf}
+                  className="w-full min-h-[44px] py-3 rounded-xl bg-white text-teal-900 font-bold text-xs hover:bg-teal-50 transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-60 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>{isExportingPdf ? 'Generating PDF...' : 'Export Analytical Risk Report (PDF)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentRoute('reports')}
+                  className="w-full min-h-[44px] py-3 rounded-xl bg-white/10 text-white border border-white/25 font-bold text-xs hover:bg-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <FileText className="w-4 h-4" aria-hidden="true" />
+                  <span>Open Doctor Consultation Summary</span>
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="p-8 bg-gradient-to-br from-slate-900 to-teal-950 text-white rounded-3xl shadow-xl space-y-6 text-center">
+            <div className="p-6 sm:p-8 bg-gradient-to-br from-slate-900 to-teal-950 text-white rounded-3xl shadow-xl space-y-5 text-center">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-teal-800/40 border border-teal-500/30 flex items-center justify-center text-teal-300">
-                <ShieldAlert className="w-7 h-7" />
+                <ShieldAlert className="w-7 h-7" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-xl font-extrabold text-white">Your results will show here</h3>
+                <h2 className="text-xl font-extrabold text-white">No Assessment Saved Yet</h2>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Tick the signs that apply to you on the left, then tap <strong>See My Health Check Results</strong>. We will give you a simple, clear summary.
+                  Review the 5 questions on the left and tap <strong>Generate Informational Risk Summary</strong> to save your first screening record.
                 </p>
-              </div>
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left space-y-2 text-xs text-slate-300">
-                <div className="font-bold text-teal-300 uppercase tracking-wider text-[10px]">You will see:</div>
-                <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-teal-400" /><span>How many signs of PCOS you may have</span></div>
-                <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-teal-400" /><span>A simple score for blood sugar and body health</span></div>
-                <div className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-teal-400" /><span>Easy steps you can take and what to ask your doctor</span></div>
               </div>
             </div>
           )}
 
-          {result && result.recommendations && result.recommendations.length > 0 && (
-            <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 animate-fadeIn">
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">What You Can Do Next</h4>
+          {result?.recommendations && result.recommendations.length > 0 && (
+            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Suggested Next Steps</h3>
               <div className="space-y-2">
                 {result.recommendations.map((rec, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{rec}</span>
                   </div>
                 ))}
@@ -300,6 +384,42 @@ export default function RiskAssessmentPage({ setCurrentRoute, onShowToast }) {
             </div>
           )}
 
+          {/* Historical Assessment Records */}
+          <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-teal-700" aria-hidden="true" />
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                Past Assessments ({history.length})
+              </h3>
+            </div>
+            {history.length > 0 ? (
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+                {history.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setResult(item);
+                      if (item.criteria_inputs) {
+                        setAssessment((prev) => ({ ...prev, ...item.criteria_inputs }));
+                      }
+                    }}
+                    className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-teal-50/50 border border-slate-100 flex justify-between items-center gap-2 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-800">{item.assessment_date}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{item.phenotype}</div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-teal-800 shrink-0">
+                      {item.risk_score}% ({item.risk_category})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">Previous saved assessments will appear here.</p>
+            )}
+          </div>
         </div>
       </div>
     </div>
