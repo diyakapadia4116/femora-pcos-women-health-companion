@@ -19,7 +19,9 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
             "current_phase": "Awaiting First Period Date",
             "phase_description": "Log your period start date to calculate your active hormonal cycle day and personalized predictions.",
             "avg_cycle_length": 28,
+            "active_cycle_length": 28,
             "avg_period_duration": 5,
+            "active_period_duration": 5,
             "cycle_variance": 0.0,
             "regularity_score": 0,
             "days_until_next": None,
@@ -47,6 +49,16 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
 
     avg_length = int(np.round(np.mean(lengths))) if lengths else (reference_log.cycle_length if reference_log.cycle_length and reference_log.cycle_length > 0 else 28)
     avg_period_duration = int(np.round(np.mean(durations))) if durations else (reference_log.period_duration if reference_log.period_duration and reference_log.period_duration > 0 else 5)
+    active_cycle_length = (
+        reference_log.cycle_length
+        if reference_log.cycle_length and reference_log.cycle_length > 0
+        else avg_length
+    )
+    active_period_duration = (
+        reference_log.period_duration
+        if reference_log.period_duration and reference_log.period_duration > 0
+        else avg_period_duration
+    )
     cycle_variance = float(np.round(np.std(lengths), 1)) if len(lengths) > 1 else 0.0
     regularity_score = max(30, min(98, int(100 - (cycle_variance * 7.5)))) if len(lengths) > 1 else 95
 
@@ -58,14 +70,14 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
         next_cycle_start = (
             upcoming_logs[0].start_date
             if upcoming_logs
-            else (last_start + datetime.timedelta(days=avg_length))
+            else (last_start + datetime.timedelta(days=active_cycle_length))
         )
 
-        # Determine Hormonal Phase (guarded for short cycles)
-        ovulation_window_start = max(avg_period_duration + 1, avg_length - 16)
-        ovulation_window_end = max(ovulation_window_start + 1, avg_length - 12)
+        # Determine Hormonal Phase using the active cycle's logged duration and length
+        ovulation_window_start = max(active_period_duration + 1, active_cycle_length - 16)
+        ovulation_window_end = max(ovulation_window_start + 1, active_cycle_length - 12)
 
-        if current_cycle_day <= avg_period_duration:
+        if current_cycle_day <= active_period_duration:
             phase = "Menstrual Phase"
             phase_desc = "Your body is shedding the uterine lining. Rest, gentle hydration, and iron-rich foods support recovery."
         elif current_cycle_day < ovulation_window_start:
@@ -119,7 +131,9 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
         "current_phase": phase,
         "phase_description": phase_desc,
         "avg_cycle_length": avg_length,
+        "active_cycle_length": active_cycle_length,
         "avg_period_duration": avg_period_duration,
+        "active_period_duration": active_period_duration,
         "cycle_variance": cycle_variance,
         "regularity_score": regularity_score,
         "days_until_next": days_until_next,
