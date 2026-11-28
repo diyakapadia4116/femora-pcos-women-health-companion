@@ -39,8 +39,8 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
     lengths = [c.cycle_length for c in cycle_logs if c.cycle_length and c.cycle_length > 0]
     durations = [c.period_duration for c in cycle_logs if c.period_duration and c.period_duration > 0]
     
-    avg_length = latest_log.cycle_length if latest_log.cycle_length and latest_log.cycle_length > 0 else (int(np.round(np.mean(lengths))) if lengths else 28)
-    avg_period_duration = latest_log.period_duration if latest_log.period_duration and latest_log.period_duration > 0 else (int(np.round(np.mean(durations))) if durations else 5)
+    avg_length = int(np.round(np.mean(lengths))) if lengths else (latest_log.cycle_length if latest_log.cycle_length and latest_log.cycle_length > 0 else 28)
+    avg_period_duration = int(np.round(np.mean(durations))) if durations else (latest_log.period_duration if latest_log.period_duration and latest_log.period_duration > 0 else 5)
     cycle_variance = float(np.round(np.std(lengths), 1)) if len(lengths) > 1 else 0.0
     regularity_score = max(30, min(98, int(100 - (cycle_variance * 7.5)))) if len(lengths) > 1 else 95
 
@@ -105,16 +105,16 @@ def calculate_cycle_analytics(cycle_logs: List[Any], user_created_at: Optional[d
         },
         "upcoming_events": [
             {
-                "title": "Ovulation Window",
+                "title": "Estimated Ovulation Window",
                 "date": ovulation_date.strftime("%B %d, %Y"),
-                "category": "Fertility",
-                "description": "Highest chance of conception. Estrogen and LH levels are peaking."
+                "category": "Fertility Estimate",
+                "description": "Estimated timing based on your logged cycle interval (~14 days before next estimated start)."
             },
             {
-                "title": "Next Period Prediction",
+                "title": "Estimated Next Period",
                 "date": next_cycle_start.strftime("%B %d, %Y"),
-                "category": "Cycle",
-                "description": "Luteal phase ends. Estimated period arrival date."
+                "category": "Cycle Estimate",
+                "description": "Estimated period arrival date computed from your latest logged cycle length."
             }
         ],
         "history": history
@@ -128,9 +128,12 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
     if not symptom_logs:
         return {
             "has_data": False,
+            "total_logs": 0,
             "average_severity": 0.0,
             "severity_level": "No Logs Yet",
             "top_symptoms": [],
+            "all_symptoms": [],
+            "trends": [],
             "severity_distribution": {
                 "mild": 0,
                 "moderate": 0,
@@ -138,11 +141,16 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
             }
         }
 
+    sorted_symptoms = sorted(
+        symptom_logs,
+        key=lambda l: l.log_date or datetime.date.min,
+    )
+
     # Transform to DataFrame
     data = []
-    for log in symptom_logs:
+    for log in sorted_symptoms:
         data.append({
-            "date": log.log_date,
+            "date": log.log_date.isoformat() if getattr(log, "log_date", None) else "",
             "acne": log.acne_severity or 0,
             "hair_fall": log.hair_fall_severity or 0,
             "hirsutism": log.hirsutism_severity or 0,
@@ -160,8 +168,8 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
     mean_vals = df[symptom_cols].mean()
     overall_avg = float(np.round(mean_vals.mean(), 1))
 
-    # Calculate frequencies & top symptoms
-    top_list = []
+    # Calculate frequencies & ranked symptoms
+    all_symptoms = []
     col_labels = {
         "acne": "Acne",
         "hair_fall": "Hair Fall",
@@ -175,11 +183,11 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
 
     for col in symptom_cols:
         val = float(np.round(mean_vals[col], 1))
-        # prevalence is percentage of logs where severity >= 3
         prev_pct = int(np.round((df[col] >= 3).mean() * 100))
-        top_list.append({"name": col_labels[col], "severity": val, "percentage": prev_pct})
+        all_symptoms.append({"name": col_labels[col], "severity": val, "percentage": prev_pct})
 
-    top_list = sorted(top_list, key=lambda x: x["severity"], reverse=True)[:4]
+    all_symptoms = sorted(all_symptoms, key=lambda x: x["severity"], reverse=True)
+    top_list = all_symptoms[:4]
 
     # Calculate distribution
     all_scores = df[symptom_cols].values.flatten()
@@ -188,12 +196,16 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
     sev_pct = max(0, 100 - mild_pct - mod_pct)
 
     severity_label = "Low" if overall_avg < 3.5 else "Moderate" if overall_avg < 6.5 else "High"
+    trends = data[-14:]
 
     return {
         "has_data": True,
+        "total_logs": len(sorted_symptoms),
         "average_severity": overall_avg,
         "severity_level": severity_label,
         "top_symptoms": top_list,
+        "all_symptoms": all_symptoms,
+        "trends": trends,
         "severity_distribution": {
             "mild": mild_pct,
             "moderate": mod_pct,
@@ -202,17 +214,17 @@ def calculate_symptom_analytics(symptom_logs: List[Any]) -> Dict[str, Any]:
     }
 
 
-def _safe_pearson(xs: List[float], ys: List[float], fallback: float) -> float:
-    """Compute Pearson correlation when >= 3 points with non-zero variance exist."""
-    if len(xs) < 3 or len(ys) < 3:
-        return fallback
+def _safe_pearson(xs: List[float], ys: List[float]) -> Optional[float]:
+    """Compute Pearson correlation only when >= 3 points with non-zero variance exist."""
+    if len(xs) < 3 or len(ys) < 3 or len(xs) != len(ys):
+        return None
     arr_x = np.asarray(xs, dtype=float)
     arr_y = np.asarray(ys, dtype=float)
     if np.std(arr_x) == 0 or np.std(arr_y) == 0:
-        return fallback
+        return None
     corr = float(np.corrcoef(arr_x, arr_y)[0, 1])
     if np.isnan(corr):
-        return fallback
+        return None
     return round(corr, 2)
 
 
@@ -230,7 +242,14 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
             "lifestyle_trends": [],
             "wellness_score": 0,
             "active_days_monthly": "0/30",
-            "avg_sleep_monthly": 0.0
+            "avg_sleep_monthly": 0.0,
+            "avg_water": 0.0,
+            "avg_stress": 0.0,
+            "avg_activity": 0.0,
+            "avg_sugar": 0.0,
+            "avg_protein": 0.0,
+            "avg_calories": 0,
+            "paired_days": 0
         }
 
     sorted_life = sorted(
@@ -243,17 +262,24 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
     water_vals = [float(l.water_liters or 0) for l in sorted_life if l.water_liters is not None]
     stress_vals = [float(l.stress_level or 0) for l in sorted_life if l.stress_level is not None]
     activity_vals = [float(l.activity_minutes or 0) for l in sorted_life if l.activity_minutes is not None]
+    sugar_vals = [float(l.sugar_g or 0) for l in sorted_life if l.sugar_g is not None]
+    protein_vals = [float(l.protein_g or 0) for l in sorted_life if l.protein_g is not None]
+    calorie_vals = [int(l.calories or 0) for l in sorted_life if l.calories is not None]
 
     avg_sleep = round(float(np.mean(sleep_vals)), 1) if sleep_vals else 0.0
     avg_water = round(float(np.mean(water_vals)), 1) if water_vals else 0.0
     avg_stress = round(float(np.mean(stress_vals)), 1) if stress_vals else 0.0
     avg_activity = round(float(np.mean(activity_vals)), 1) if activity_vals else 0.0
+    avg_sugar = round(float(np.mean(sugar_vals)), 1) if sugar_vals else 0.0
+    avg_protein = round(float(np.mean(protein_vals)), 1) if protein_vals else 0.0
+    avg_calories = int(round(float(np.mean(calorie_vals)))) if calorie_vals else 0
 
     # Paired arrays for Pearson correlation when overlapping dates exist
     paired_sleep, paired_fatigue = [], []
     paired_stress, paired_sym_avg = [], []
     paired_water, paired_bloating = [], []
     paired_activity, paired_mood = [], []
+    paired_sugar, paired_acne = [], []
 
     for l in sorted_life:
         s = symptom_by_date.get(l.log_date)
@@ -274,32 +300,80 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
         paired_bloating.append(float(s.bloating_severity or 0))
         paired_activity.append(float(l.activity_minutes or 0))
         paired_mood.append(float(s.mood_swings_severity or 0))
+        paired_sugar.append(float(l.sugar_g or 0))
+        paired_acne.append(float(s.acne_severity or 0))
 
-    sleep_corr = _safe_pearson(paired_sleep, paired_fatigue, -0.74)
-    stress_corr = _safe_pearson(paired_stress, paired_sym_avg, 0.81)
-    water_corr = _safe_pearson(paired_water, paired_bloating, -0.68)
-    activity_corr = _safe_pearson(paired_activity, paired_mood, -0.62)
+    paired_count = len(paired_sleep)
+    sleep_corr = _safe_pearson(paired_sleep, paired_fatigue)
+    stress_corr = _safe_pearson(paired_stress, paired_sym_avg)
+    water_corr = _safe_pearson(paired_water, paired_bloating)
+    activity_corr = _safe_pearson(paired_activity, paired_mood)
+    sugar_corr = _safe_pearson(paired_sugar, paired_acne)
+
+    def _rel_label(coef: Optional[float]) -> str:
+        if coef is None:
+            return "Insufficient Data"
+        if coef > 0.1:
+            return "Positive"
+        if coef < -0.1:
+            return "Negative"
+        return "Neutral"
 
     correlations = {
         "sleep_vs_fatigue": {
             "coefficient": sleep_corr,
-            "relationship": "Negative" if sleep_corr < 0 else "Positive",
-            "insight": f"Your average sleep is {avg_sleep}h. Getting 7.5+ hours of sleep helps lower daytime fatigue."
+            "sample_size": paired_count,
+            "insufficient_data": sleep_corr is None,
+            "relationship": _rel_label(sleep_corr),
+            "insight": (
+                f"Average sleep is {avg_sleep}h across logged days (r = {sleep_corr}). More consistent sleep tends to relate to lower daytime fatigue."
+                if sleep_corr is not None
+                else f"Average sleep is {avg_sleep}h. Log at least 3 overlapping days of sleep and symptoms to calculate a reliable personal correlation."
+            )
         },
         "stress_vs_symptom_severity": {
             "coefficient": stress_corr,
-            "relationship": "Positive" if stress_corr >= 0 else "Negative",
-            "insight": f"Your average stress score is {avg_stress}/10. Elevated stress amplifies inflammatory PCOS symptoms."
+            "sample_size": paired_count,
+            "insufficient_data": stress_corr is None,
+            "relationship": _rel_label(stress_corr),
+            "insight": (
+                f"Average stress score is {avg_stress}/10 (r = {stress_corr}). Higher stress days often coincide with elevated symptom scores."
+                if stress_corr is not None
+                else f"Average stress score is {avg_stress}/10. Log at least 3 paired days to compute stress-symptom correlations."
+            )
         },
         "water_vs_bloating": {
             "coefficient": water_corr,
-            "relationship": "Negative" if water_corr < 0 else "Positive",
-            "insight": f"Your average hydration is {avg_water}L/day. Aiming for 2.2L+ helps ease water retention and bloating."
+            "sample_size": paired_count,
+            "insufficient_data": water_corr is None,
+            "relationship": _rel_label(water_corr),
+            "insight": (
+                f"Average hydration is {avg_water}L/day (r = {water_corr}). Tracking water intake alongside bloating highlights personal hydration patterns."
+                if water_corr is not None
+                else f"Average hydration is {avg_water}L/day. Log at least 3 overlapping days of water intake and bloating to calculate correlation."
+            )
         },
         "exercise_vs_mood": {
             "coefficient": activity_corr,
-            "relationship": "Negative" if activity_corr < 0 else "Positive",
-            "insight": f"You average {avg_activity} mins of movement. Consistent low-impact exercise stabilizes mood swings."
+            "sample_size": paired_count,
+            "insufficient_data": activity_corr is None,
+            "relationship": _rel_label(activity_corr),
+            "insight": (
+                f"Average movement is {avg_activity} mins/day (r = {activity_corr}). Consistent activity often corresponds with steadier mood scores."
+                if activity_corr is not None
+                else f"Average movement is {avg_activity} mins/day. Log at least 3 paired days to evaluate activity-mood trends."
+            )
+        },
+        "sugar_vs_acne": {
+            "coefficient": sugar_corr,
+            "sample_size": paired_count,
+            "insufficient_data": sugar_corr is None,
+            "relationship": _rel_label(sugar_corr),
+            "insight": (
+                f"Average daily sugar logged is {avg_sugar}g (r = {sugar_corr}). Comparing nutrition and skin logs reveals dietary break-out triggers."
+                if sugar_corr is not None
+                else f"Average daily sugar logged is {avg_sugar}g. Log at least 3 paired days with sugar and symptom severity to compute correlation."
+            )
         }
     }
 
@@ -317,7 +391,7 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
             "avg_stress_normal": normal_stress,
             "sleep_reduction_hours": round(max(0.0, normal_sleep - exam_sleep), 1),
             "symptom_spike_percentage": int(max(0, round((exam_stress - normal_stress) * 10))),
-            "recommendation": "Academic stress triggers elevated cortisol. Introduce 5-minute box breathing and magnesium before sleep during study weeks."
+            "recommendation": "High-stress weeks coincide with elevated stress scores. Brief breathing breaks and consistent sleep wind-down may help recovery."
         }
     else:
         exam_stress_analysis = None
@@ -326,11 +400,15 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
     recent_life = sorted_life[-7:]
     lifestyle_trends = [
         {
+            "date": l.log_date.isoformat() if getattr(l, "log_date", None) else f"D{idx + 1}",
             "day": l.log_date.strftime("%a") if getattr(l, "log_date", None) else f"D{idx + 1}",
             "water": float(l.water_liters or 0),
             "sleep": float(l.sleep_hours or 0),
             "stress": int(l.stress_level or 0),
             "activity": int(l.activity_minutes or 0),
+            "sugar": float(l.sugar_g or 0),
+            "protein": float(l.protein_g or 0),
+            "calories": int(l.calories or 0),
         }
         for idx, l in enumerate(recent_life)
     ]
@@ -352,7 +430,14 @@ def calculate_lifestyle_correlations(lifestyle_logs: List[Any], symptom_logs: Li
         "lifestyle_trends": lifestyle_trends,
         "wellness_score": wellness_score,
         "active_days_monthly": f"{min(30, len(sorted_life))}/30",
-        "avg_sleep_monthly": avg_sleep
+        "avg_sleep_monthly": avg_sleep,
+        "avg_water": avg_water,
+        "avg_stress": avg_stress,
+        "avg_activity": avg_activity,
+        "avg_sugar": avg_sugar,
+        "avg_protein": avg_protein,
+        "avg_calories": avg_calories,
+        "paired_days": paired_count
     }
 
 
@@ -412,29 +497,70 @@ def calculate_pcos_risk(data: Dict[str, Any]) -> Dict[str, Any]:
 
     if data.get("insulin_resistance", False):
         score += 18.0
-        factors["insulin_resistance"] = {"present": True, "weight": 18, "detail": "Insulin resistance stimulates ovarian theca cells to produce excess testosterone."}
+        factors["insulin_resistance"] = {"present": True, "weight": 18, "detail": "Insulin resistance markers can elevate ovarian androgen output."}
     else:
-        factors["insulin_resistance"] = {"present": False, "weight": 0, "detail": "No known insulin resistance."}
+        factors["insulin_resistance"] = {"present": False, "weight": 0, "detail": "No insulin resistance signs reported."}
+
+    rotterdam_flags = data.get("rotterdam_flags") or {}
+    polycystic_us = bool(rotterdam_flags.get("polycystic_ultrasound", data.get("polycystic_ultrasound", False)))
+    if polycystic_us:
+        score += 22.0
+        factors["polycystic_ultrasound"] = {"present": True, "weight": 22, "detail": "Reported polycystic ovarian morphology noted on ultrasound."}
+
+    crit1 = bool(rotterdam_flags.get("irregular_cycles", cycle_len > 35 or cycle_len < 21))
+    crit2 = bool(rotterdam_flags.get("hirsutism_or_acne", data.get("excessive_hair_growth", False) or data.get("adult_acne", False)))
+    crit3 = polycystic_us
+    criteria_count = int(crit1) + int(crit2) + int(crit3)
+    rotterdam_met = criteria_count >= 2
+
+    if crit1 and crit2 and crit3:
+        phenotype = "Pattern A: Irregular Cycles + Androgenic Signs + Ultrasound Findings"
+    elif crit1 and crit2:
+        phenotype = "Pattern B: Irregular Cycles + Androgenic Signs"
+    elif crit2 and crit3:
+        phenotype = "Pattern C: Androgenic Signs + Ultrasound Findings"
+    elif crit1 and crit3:
+        phenotype = "Pattern D: Irregular Cycles + Ultrasound Findings"
+    elif criteria_count == 1:
+        phenotype = "Sub-threshold (1 of 3 primary signs reported)"
+    else:
+        phenotype = "No primary Rotterdam markers reported"
 
     # Normalize score to 100
     normalized_score = min(100.0, float(np.round(score, 1)))
 
     if normalized_score < 30.0:
         category = "Low Risk"
-        summary = "Your responses show minimal clinical markers associated with PCOS. Continue your healthy nutrition, regular activity, and routine check-ups."
+        summary = "Your responses indicate fewer self-reported markers associated with PCOS. Continue tracking cycles and habits, and maintain routine healthcare check-ups."
     elif normalized_score < 60.0:
         category = "Moderate Risk"
-        summary = "You exhibit moderate indicators (such as cycle irregularities or mild androgenic signs). We recommend logging symptoms consistently and scheduling a consult with a gynecologist or endocrinologist."
+        summary = "Your responses show moderate self-reported indicators. Consider tracking symptoms consistently and discussing these patterns with a gynecologist or endocrinologist."
     else:
         category = "Elevated Risk"
-        summary = "You report multiple primary Rotterdam criteria markers. We strongly encourage downloading your generated health report and consulting a healthcare specialist for formal ultrasound and hormonal bloodwork."
+        summary = "You reported multiple markers commonly reviewed in PCOS evaluations. Consider exporting your summary report and speaking with a qualified clinician for formal evaluation and testing."
+
+    recommendations = [
+        "Discuss fasting insulin, hormone panel (testosterone, LH/FSH), and thyroid (TSH) testing with a doctor." if rotterdam_met else "Keep tracking cycle intervals and symptom severity for baseline trend visibility.",
+        "Support blood sugar steadiness with regular meals combining fiber, protein, and healthy fats.",
+        "Share a printed summary report at your next clinical appointment."
+    ]
+
+    factors["phenotype"] = phenotype
+    factors["rotterdam_met"] = rotterdam_met
+    factors["criteria_count"] = criteria_count
+    factors["recommendations"] = recommendations
+    factors["sub_risks"] = {
+        "insulin_resistance": "Elevated" if data.get("insulin_resistance", False) else "Lower",
+        "metabolic_syndrome": "Elevated" if bmi >= 30.0 else ("Moderate" if bmi >= 25.0 else "Lower"),
+        "rotterdam_criteria": f"{criteria_count} of 3 reported"
+    }
 
     return {
         "risk_score": normalized_score,
         "risk_category": category,
         "factor_breakdown": factors,
         "educational_summary": summary,
-        "disclaimer": "⚠️ This assessment tool uses statistical correlations for educational and symptom-tracking purposes only. It does not constitute a medical diagnosis. Please consult a qualified medical professional for clinical diagnosis."
+        "disclaimer": "Informational assessment only. This summary is based on self-reported markers for educational and tracking purposes and is not a medical diagnosis. Consult a qualified clinician for clinical diagnosis."
     }
 
 

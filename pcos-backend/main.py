@@ -1,6 +1,7 @@
 import datetime
 import os
 import traceback
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, status, Header, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,8 +17,9 @@ from schemas import (
     SymptomLogCreate, SymptomLogOut,
     LifestyleLogCreate, LifestyleLogOut,
     RiskAssessmentInput, RiskAssessmentOut,
-    ContactCreate
+    ReportCreate, ContactCreate
 )
+from seed_data import seed_database
 from auth_service import (
     get_password_hash, verify_password, needs_rehash, create_access_token, decode_access_token
 )
@@ -43,10 +45,22 @@ except Exception as e:
     print(" 3. URL-encode special characters in the password (e.g. @ -> %40).")
     print("="*70 + "\n")
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        ensure_database_schema()
+        seed_database()
+    except Exception as exc:
+        print(f"[!] Startup initialization deferred: {exc}")
+    print("[OK] Backend ready for incoming requests & user registrations.")
+    yield
+
+
 app = FastAPI(
     title="Women's Health Intelligence Platform - PCOS Companion API",
     description="Backend API supporting PCOS Cycle Tracking, Symptom Analytics, Rotterdam Risk Scoring, and Lifestyle Correlation Engine",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 # ---- CORS ----
@@ -106,13 +120,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     )
 
 
-@app.on_event("startup")
-def startup_event():
-    try:
-        ensure_database_schema()
-    except Exception as exc:
-        print(f"[!] Startup schema check deferred: {exc}")
-    print("[OK] Backend ready for incoming requests & user registrations.")
+# Startup initialized cleanly via FastAPI lifespan above
 
 
 @app.get("/")
@@ -156,7 +164,14 @@ def get_current_user(authorization: Optional[str] = Header(None), db: Session = 
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token = authorization.split(" ")[1]
+    parts = authorization.split(None, 1)
+    token = parts[1].strip() if len(parts) == 2 else ""
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please log in.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     payload = decode_access_token(token)
     if not payload or "sub" not in payload:
         raise HTTPException(
@@ -167,7 +182,7 @@ def get_current_user(authorization: Optional[str] = Header(None), db: Session = 
 
     user = db.query(User).filter(User.email == payload["sub"]).first()
     if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User account not found in database.")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session invalid or account not found. Please log in again.")
     return user
 
 
@@ -190,7 +205,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         email=clean_email[:120],
         password_hash=get_password_hash(user_data.password),
         phone_number=(user_data.phone_number or "")[:30],
-        bio=user_data.bio or "PCOS Warrior & Wellness Explorer",
+        bio=user_data.bio or "",
         age=user_data.age if user_data.age is not None else 24,
         height_cm=user_data.height_cm if user_data.height_cm is not None else 165.0,
         weight_kg=user_data.weight_kg if user_data.weight_kg is not None else 60.0,
@@ -240,6 +255,19 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
     return {"access_token": token, "token_type": "bearer", "user": user}
 
 
+@app.post("/api/auth/demo", response_model=Token)
+def demo_login(db: Session = Depends(get_db)):
+    demo_email = "sarah@example.com"
+    user = db.query(User).filter(User.email == demo_email).first()
+    if not user:
+        seed_database()
+        user = db.query(User).filter(User.email == demo_email).first()
+    if not user:
+        raise HTTPException(status_code=500, detail="Demo account could not be initialized.")
+    token = create_access_token(data={"sub": user.email})
+    return {"access_token": token, "token_type": "bearer", "user": user}
+
+
 @app.get("/api/auth/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
@@ -258,8 +286,12 @@ def get_profile(current_user: User = Depends(get_current_user)):
 def update_profile(profile_data: UserProfileUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     update_dict = profile_data.model_dump(exclude_unset=True)
     for key, value in update_dict.items():
-        if value is not None:
+        if key == "diagnosis_year":
             setattr(current_user, key, value)
+        elif value is not None:
+            setattr(current_user, key, value)
+    if update_dict.get("pcos_diagnosed") is False and "diagnosis_year" not in update_dict:
+        current_user.diagnosis_year = None
     db.commit()
     db.refresh(current_user)
     return current_user
@@ -277,12 +309,16 @@ def get_cycle_logs(current_user: User = Depends(get_current_user), db: Session =
 
 @app.post("/api/cycle/logs", response_model=CycleLogOut)
 def add_cycle_log(log_data: CycleLogCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    duration = log_data.period_duration or 5
+    computed_end = log_data.end_date or (log_data.start_date + datetime.timedelta(days=max(0, duration - 1)))
+    if computed_end < log_data.start_date:
+        raise HTTPException(status_code=400, detail="End date cannot be earlier than start date.")
     cycle = CycleLog(
         user_id=current_user.id,
         start_date=log_data.start_date,
-        end_date=log_data.end_date,
+        end_date=computed_end,
         cycle_length=log_data.cycle_length or 28,
-        period_duration=log_data.period_duration or 5,
+        period_duration=duration,
         flow_intensity=log_data.flow_intensity or "Medium",
         cervical_mucus=log_data.cervical_mucus or "Dry / None",
         notes=log_data.notes or ""
@@ -298,11 +334,15 @@ def update_cycle_log(log_id: int, log_data: CycleLogCreate, current_user: User =
     cycle = db.query(CycleLog).filter(CycleLog.id == log_id, CycleLog.user_id == current_user.id).first()
     if not cycle:
         raise HTTPException(status_code=404, detail="Cycle log not found")
+    duration = log_data.period_duration or 5
+    computed_end = log_data.end_date or (log_data.start_date + datetime.timedelta(days=max(0, duration - 1)))
+    if computed_end < log_data.start_date:
+        raise HTTPException(status_code=400, detail="End date cannot be earlier than start date.")
     
     cycle.start_date = log_data.start_date
-    cycle.end_date = log_data.end_date
+    cycle.end_date = computed_end
     cycle.cycle_length = log_data.cycle_length or 28
-    cycle.period_duration = log_data.period_duration or 5
+    cycle.period_duration = duration
     cycle.flow_intensity = log_data.flow_intensity or "Medium"
     cycle.cervical_mucus = log_data.cervical_mucus or "Dry / None"
     cycle.notes = log_data.notes or ""
@@ -386,6 +426,16 @@ def add_symptom_log(log_data: SymptomLogCreate, current_user: User = Depends(get
     return slog
 
 
+@app.delete("/api/symptoms/logs/{log_id}")
+def delete_symptom_log(log_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    slog = db.query(SymptomLog).filter(SymptomLog.id == log_id, SymptomLog.user_id == current_user.id).first()
+    if not slog:
+        raise HTTPException(status_code=404, detail="Symptom log not found")
+    db.delete(slog)
+    db.commit()
+    return {"message": "Symptom log deleted successfully"}
+
+
 @app.get("/api/symptoms/analytics")
 def get_symptom_analytics(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     logs = db.query(SymptomLog).filter(SymptomLog.user_id == current_user.id).all()
@@ -452,6 +502,16 @@ def add_lifestyle_log(log_data: LifestyleLogCreate, current_user: User = Depends
     return llog
 
 
+@app.delete("/api/lifestyle/logs/{log_id}")
+def delete_lifestyle_log(log_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    llog = db.query(LifestyleLog).filter(LifestyleLog.id == log_id, LifestyleLog.user_id == current_user.id).first()
+    if not llog:
+        raise HTTPException(status_code=404, detail="Lifestyle log not found")
+    db.delete(llog)
+    db.commit()
+    return {"message": "Lifestyle log deleted successfully"}
+
+
 @app.get("/api/lifestyle/summary")
 def get_lifestyle_summary(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     l_logs = db.query(LifestyleLog).filter(LifestyleLog.user_id == current_user.id).all()
@@ -487,6 +547,7 @@ def _normalize_risk_input(input_data: RiskAssessmentInput, current_user: User) -
             "family_history": bool(input_data.family_history_pcos),
             "adult_acne": bool(input_data.hirsutism_or_acne),
             "insulin_resistance": bool(input_data.insulin_resistance_symptoms),
+            "polycystic_ultrasound": bool(input_data.polycystic_ultrasound),
             "rotterdam_flags": {
                 "irregular_cycles": bool(input_data.irregular_cycles),
                 "hirsutism_or_acne": bool(input_data.hirsutism_or_acne),
@@ -569,19 +630,85 @@ def get_latest_risk(current_user: User = Depends(get_current_user), db: Session 
     return latest
 
 
+@app.get("/api/risk-assessment/history", response_model=List[RiskAssessmentOut])
+def get_risk_history(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    records = (
+        db.query(RiskAssessment)
+        .filter(RiskAssessment.user_id == current_user.id)
+        .order_by(RiskAssessment.assessment_date.desc(), RiskAssessment.id.desc())
+        .all()
+    )
+    return records
+
+
 # ==========================================
 # HOLISTIC HEALTH ANALYTICS DASHBOARD
 # ==========================================
 
 @app.get("/api/analytics/dashboard")
 def get_dashboard_data(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    c_logs = db.query(CycleLog).filter(CycleLog.user_id == current_user.id).all()
-    s_logs = db.query(SymptomLog).filter(SymptomLog.user_id == current_user.id).all()
-    l_logs = db.query(LifestyleLog).filter(LifestyleLog.user_id == current_user.id).all()
+    c_logs = db.query(CycleLog).filter(CycleLog.user_id == current_user.id).order_by(CycleLog.start_date.desc()).all()
+    s_logs = db.query(SymptomLog).filter(SymptomLog.user_id == current_user.id).order_by(SymptomLog.log_date.desc(), SymptomLog.id.desc()).all()
+    l_logs = db.query(LifestyleLog).filter(LifestyleLog.user_id == current_user.id).order_by(LifestyleLog.log_date.desc(), LifestyleLog.id.desc()).all()
+    latest_risk_row = (
+        db.query(RiskAssessment)
+        .filter(RiskAssessment.user_id == current_user.id)
+        .order_by(RiskAssessment.assessment_date.desc(), RiskAssessment.id.desc())
+        .first()
+    )
 
     cycle_data = calculate_cycle_analytics(c_logs, current_user.created_at)
     symptom_data = calculate_symptom_analytics(s_logs)
     lifestyle_data = calculate_lifestyle_correlations(l_logs, s_logs)
+
+    latest_symptom = None
+    if s_logs:
+        s = s_logs[0]
+        latest_symptom = {
+            "id": s.id,
+            "log_date": s.log_date.isoformat() if s.log_date else None,
+            "acne_severity": s.acne_severity or 0,
+            "hair_fall_severity": s.hair_fall_severity or 0,
+            "hirsutism_severity": s.hirsutism_severity or 0,
+            "bloating_severity": s.bloating_severity or 0,
+            "fatigue_severity": s.fatigue_severity or 0,
+            "mood_swings_severity": s.mood_swings_severity or 0,
+            "cramps_severity": s.cramps_severity or 0,
+            "headaches_severity": s.headaches_severity or 0,
+            "daily_notes": s.daily_notes or "",
+        }
+
+    today_lifestyle = None
+    if l_logs:
+        l = l_logs[0]
+        today_lifestyle = {
+            "id": l.id,
+            "log_date": l.log_date.isoformat() if l.log_date else None,
+            "sleep_hours": l.sleep_hours,
+            "sleep_quality": l.sleep_quality,
+            "water_liters": l.water_liters,
+            "stress_level": l.stress_level,
+            "stress_score": l.stress_level,
+            "steps_count": l.steps_count or 0,
+            "steps": l.steps_count or 0,
+            "activity_minutes": l.activity_minutes or 0,
+            "activity_type": l.activity_type or "",
+            "diet_type": l.diet_type or "Balanced",
+        }
+
+    latest_risk = None
+    if latest_risk_row:
+        breakdown = latest_risk_row.factor_breakdown or {}
+        latest_risk = {
+            "id": latest_risk_row.id,
+            "assessment_date": latest_risk_row.assessment_date.isoformat() if latest_risk_row.assessment_date else None,
+            "risk_score": latest_risk_row.risk_score,
+            "risk_category": latest_risk_row.risk_category,
+            "phenotype": breakdown.get("phenotype"),
+            "criteria_count": breakdown.get("criteria_count"),
+            "rotterdam_met": breakdown.get("rotterdam_met"),
+            "educational_summary": latest_risk_row.educational_summary,
+        }
 
     return {
         "user": {
@@ -589,32 +716,41 @@ def get_dashboard_data(current_user: User = Depends(get_current_user), db: Sessi
             "email": current_user.email,
             "pcos_diagnosed": current_user.pcos_diagnosed
         },
+        "counts": {
+            "cycles": len(c_logs),
+            "symptoms": len(s_logs),
+            "lifestyle": len(l_logs),
+            "has_risk": latest_risk_row is not None,
+        },
         "cycle": cycle_data,
         "symptoms": symptom_data,
+        "latest_symptom": latest_symptom,
         "lifestyle": lifestyle_data,
+        "today_lifestyle": today_lifestyle,
+        "latest_risk": latest_risk,
         "todays_focus": [
             {
-                "title": "Increase Fiber",
-                "time": "BREAKFAST",
-                "desc": "Support hormone detoxification with greens & chia seeds.",
+                "title": "Include Dietary Fiber",
+                "time": "Morning",
+                "desc": "Support steady glucose with greens, legumes, or chia seeds.",
                 "icon": "leaf"
             },
             {
-                "title": "Daily Meditation",
-                "time": "10:30 AM",
-                "desc": "10 mins to manage cortisol levels and morning stress.",
+                "title": "Breathing Reset",
+                "time": "Midday",
+                "desc": "10 minutes of slow breathing or stretching between tasks.",
                 "icon": "clock"
             },
             {
-                "title": "Limit Caffeine",
-                "time": "ALL DAY",
-                "desc": "Try to avoid after 2 PM for better sleep & adrenals.",
+                "title": "Evening Wind-Down",
+                "time": "Evening",
+                "desc": "Limit late caffeine to support restful sleep.",
                 "icon": "coffee"
             }
         ],
         "health_tip": {
-            "title": "Spearmint Tea & PCOS",
-            "body": "Studies suggest that drinking spearmint tea twice daily may help reduce androgen levels in women with PCOS."
+            "title": "Spearmint Tea & Androgen Balance",
+            "body": "Small clinical trials have explored spearmint tea twice daily for mild anti-androgenic support alongside standard care."
         }
     }
 
@@ -639,31 +775,69 @@ def get_doctor_reports(current_user: User = Depends(get_current_user), db: Sessi
 
 
 @app.post("/api/reports/generate")
-def generate_report(title: str = "Monthly Wellness Analysis", report_type: str = "Monthly Insight", current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def generate_report(
+    report_req: Optional[ReportCreate] = None,
+    title: Optional[str] = None,
+    report_type: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     c_logs = db.query(CycleLog).filter(CycleLog.user_id == current_user.id).all()
     s_logs = db.query(SymptomLog).filter(SymptomLog.user_id == current_user.id).all()
+    l_logs = db.query(LifestyleLog).filter(LifestyleLog.user_id == current_user.id).all()
+    latest_risk = (
+        db.query(RiskAssessment)
+        .filter(RiskAssessment.user_id == current_user.id)
+        .order_by(RiskAssessment.assessment_date.desc(), RiskAssessment.id.desc())
+        .first()
+    )
+
     cycle_summary = calculate_cycle_analytics(c_logs, current_user.created_at)
     symptom_summary = calculate_symptom_analytics(s_logs)
+    lifestyle_summary = calculate_lifestyle_correlations(l_logs, s_logs)
+
+    resolved_title = (title or (report_req.title if report_req else None) or "Health Consultation Summary").strip()
+    resolved_type = (report_type or (report_req.report_type if report_req else None) or "Consultation Summary").strip()
+
+    bmi = None
+    if current_user.weight_kg and current_user.height_cm:
+        bmi = round(current_user.weight_kg / ((current_user.height_cm / 100.0) ** 2), 1)
 
     new_report = DoctorReport(
         user_id=current_user.id,
-        title=f"{title} - {datetime.date.today().strftime('%B %Y')}",
-        report_type=report_type,
-        file_size_kb=1850,
+        title=f"{resolved_title} - {datetime.date.today().strftime('%d %b %Y')}",
+        report_type=resolved_type,
+        file_size_kb=max(64, (len(c_logs) + len(s_logs) + len(l_logs)) * 12 + 120),
         status="Ready",
-        shared_with_doctor=True,
+        shared_with_doctor=False,
         summary_data={
             "patient": current_user.full_name,
             "generated_date": datetime.date.today().isoformat(),
-            "avg_cycle_length": cycle_summary.get("avg_cycle_length", 28),
+            "bmi": bmi,
+            "cycles_logged": len(c_logs),
+            "avg_cycle_length": cycle_summary.get("avg_cycle_length") if cycle_summary.get("has_data") else None,
+            "symptom_logs_count": len(s_logs),
             "symptom_severity_avg": symptom_summary.get("average_severity", 0.0),
-            "recommendation": "Maintain myo-inositol protocol and low-GI nutritional intake."
+            "avg_sleep_hours": lifestyle_summary.get("avg_sleep_monthly") if lifestyle_summary.get("has_data") else None,
+            "avg_water_liters": lifestyle_summary.get("avg_water") if lifestyle_summary.get("has_data") else None,
+            "risk_score": latest_risk.risk_score if latest_risk else None,
+            "risk_category": latest_risk.risk_category if latest_risk else None,
         }
     )
     db.add(new_report)
     db.commit()
     db.refresh(new_report)
     return new_report
+
+
+@app.delete("/api/reports/{report_id}")
+def delete_report(report_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    report = db.query(DoctorReport).filter(DoctorReport.id == report_id, DoctorReport.user_id == current_user.id).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    db.delete(report)
+    db.commit()
+    return {"message": "Report deleted successfully"}
 
 
 # ==========================================
