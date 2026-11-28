@@ -23,6 +23,23 @@ const getHeaders = () => {
   };
 };
 
+// Safely parse error responses (JSON string detail, Pydantic 422 array, or HTML error pages)
+const parseErrorMessage = async (res, fallback) => {
+  try {
+    const raw = await res.text();
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.detail === 'string') return parsed.detail;
+    if (Array.isArray(parsed?.detail) && parsed.detail.length > 0) {
+      return parsed.detail.map(e => e.msg || e.type).join('; ');
+    }
+    if (typeof parsed?.message === 'string') return parsed.message;
+  } catch (_) {
+    // Non-JSON response (e.g., 502/503 HTML gateway error)
+  }
+  return fallback;
+};
+
 // Helper for local ISO date parsing and formatting without UTC offset errors
 export const parseLocalIso = (isoStr) => {
   if (!isoStr) return null;
@@ -81,10 +98,11 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: (email || '').trim().toLowerCase(), password })
       });
-      const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || 'Login failed. Please check your email and password.');
+        const msg = await parseErrorMessage(res, 'Login failed. Please check your email and password.');
+        throw new Error(msg);
       }
+      const data = await res.json();
       localStorage.setItem('pcos_token', data.access_token);
       localStorage.setItem('pcos_user', JSON.stringify(data.user));
       return data;
@@ -126,10 +144,11 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || 'Registration failed. Please try again.');
+        const msg = await parseErrorMessage(res, 'Registration failed. Please try again.');
+        throw new Error(msg);
       }
+      const data = await res.json();
       localStorage.setItem('pcos_token', data.access_token);
       localStorage.setItem('pcos_user', JSON.stringify(data.user));
       return data;
@@ -646,15 +665,17 @@ export const api = {
   },
 
   async addSymptomLog(symptomData) {
+    const hairFall = Number(symptomData.hair_loss_severity ?? symptomData.hair_fall_severity ?? 0);
     const entry = {
       id: Date.now(),
-      log_date: symptomData.log_date || new Date().toISOString().split('T')[0],
+      log_date: symptomData.log_date || toLocalIso(new Date()),
       acne_severity: Number(symptomData.acne_severity || 0),
       bloating_severity: Number(symptomData.bloating_severity || 0),
       fatigue_severity: Number(symptomData.fatigue_severity || 0),
       cramps_severity: Number(symptomData.cramps_severity || 0),
       mood_swings_severity: Number(symptomData.mood_swings_severity || 0),
-      hair_loss_severity: Number(symptomData.hair_loss_severity || symptomData.hair_fall_severity || 0),
+      hair_fall_severity: hairFall,
+      hair_loss_severity: hairFall,
       headaches_severity: Number(symptomData.headaches_severity || 0),
       daily_notes: symptomData.daily_notes || ''
     };
@@ -664,11 +685,18 @@ export const api = {
     saveStoredLogs('pcos_symptoms', current);
 
     try {
-      await fetch(`${API_BASE}/symptoms/logs`, {
+      const res = await fetch(`${API_BASE}/symptoms/logs`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify(entry)
       });
+      if (res.ok) {
+        const saved = await res.json();
+        if (saved && saved.id) {
+          entry.id = saved.id;
+          saveStoredLogs('pcos_symptoms', current);
+        }
+      }
     } catch (e) {
       console.warn('Backend symptoms post fallback');
     }
@@ -685,7 +713,15 @@ export const api = {
       const res = await fetch(`${API_BASE}/lifestyle/logs`, { headers: getHeaders() });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) logs = data;
+        if (Array.isArray(data) && data.length > 0) {
+          // Backend returns newest first; reverse so newest is last (matching SymptomLogs & local cache)
+          logs = [...data].reverse().map(item => ({
+            ...item,
+            exercise_type: item.exercise_type || item.activity_type || 'Morning Yoga',
+            exercise_minutes: item.exercise_minutes ?? item.activity_minutes ?? 30,
+          }));
+          saveStoredLogs('pcos_lifestyle', logs);
+        }
       }
     } catch (e) {
       console.warn(e);
@@ -694,13 +730,17 @@ export const api = {
   },
 
   async addLifestyleLog(lifestyleData) {
+    const exerciseType = lifestyleData.exercise_type || lifestyleData.activity_type || 'None';
+    const exerciseMinutes = Number(lifestyleData.exercise_minutes ?? lifestyleData.activity_minutes ?? 0);
     const entry = {
       id: Date.now(),
-      log_date: lifestyleData.log_date || new Date().toISOString().split('T')[0],
+      log_date: lifestyleData.log_date || toLocalIso(new Date()),
       sleep_hours: Number(lifestyleData.sleep_hours || 0),
       sleep_quality: lifestyleData.sleep_quality || 'Good',
-      exercise_type: lifestyleData.exercise_type || 'None',
-      exercise_minutes: Number(lifestyleData.exercise_minutes || 0),
+      activity_type: exerciseType,
+      activity_minutes: exerciseMinutes,
+      exercise_type: exerciseType,
+      exercise_minutes: exerciseMinutes,
       water_liters: Number(lifestyleData.water_liters || 0),
       stress_level: Number(lifestyleData.stress_level || 0),
       steps_count: Number(lifestyleData.steps_count || 0),
@@ -712,11 +752,18 @@ export const api = {
     saveStoredLogs('pcos_lifestyle', current);
 
     try {
-      await fetch(`${API_BASE}/lifestyle/logs`, {
+      const res = await fetch(`${API_BASE}/lifestyle/logs`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify(entry)
       });
+      if (res.ok) {
+        const saved = await res.json();
+        if (saved && saved.id) {
+          entry.id = saved.id;
+          saveStoredLogs('pcos_lifestyle', current);
+        }
+      }
     } catch (e) {
       console.warn('Backend lifestyle post fallback');
     }
@@ -727,6 +774,51 @@ export const api = {
   // ----------------------------------------
   // RISK ASSESSMENT & ROTTERDAM CALCULATION
   // ----------------------------------------
+  async getRiskAssessment() {
+    try {
+      const r = localStorage.getItem(getUserKey('pcos_risk'));
+      if (r) {
+        const parsed = JSON.parse(r);
+        if (parsed && parsed.has_assessed) return parsed;
+      }
+    } catch {}
+
+    try {
+      const res = await fetch(`${API_BASE}/risk-assessment/latest`, { headers: getHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.id) {
+          const flags = data.factor_breakdown?.rotterdam_flags || {
+            irregular_cycles: data.avg_cycle_length > 35 || data.avg_cycle_length < 21,
+            hirsutism_or_acne: Boolean(data.excessive_hair_growth || data.adult_acne),
+            polycystic_ultrasound: false,
+            insulin_resistance_symptoms: Boolean(data.insulin_resistance),
+            family_history_pcos: Boolean(data.family_history),
+          };
+          const criteriaCount = [flags.irregular_cycles, flags.hirsutism_or_acne, flags.polycystic_ultrasound].filter(Boolean).length;
+          return {
+            has_assessed: true,
+            criteria_inputs: flags,
+            rotterdam_met: criteriaCount >= 2,
+            criteria_count: criteriaCount,
+            phenotype: criteriaCount >= 2 ? 'Rotterdam Criteria Met' : 'No Formal Phenotype Met (Sub-threshold)',
+            risk_score: data.risk_score,
+            risk_level: data.risk_category,
+            sub_risks: {
+              insulin_resistance: data.insulin_resistance ? 'Elevated (72%)' : 'Normal-Low (25%)',
+              metabolic_syndrome: data.bmi >= 25 ? 'Moderate (55%)' : 'Low (20%)',
+              cardiovascular_risk: 'Low (15%)'
+            },
+            recommendations: [data.educational_summary]
+          };
+        }
+      }
+    } catch (e) {
+      console.warn('Backend risk fetch fallback', e);
+    }
+    return null;
+  },
+
   async calculateRisk(assessmentData) {
     // Rotterdam Criteria:
     // 1. Ovulatory dysfunction (irregular cycles)
@@ -758,6 +850,8 @@ export const api = {
     const riskLevel = score >= 65 ? 'High Risk' : score >= 35 ? 'Moderate Risk' : 'Low Risk';
 
     const result = {
+      has_assessed: true,
+      criteria_inputs: { ...assessmentData },
       rotterdam_met: isRotterdamMet,
       criteria_count: rotterdamCount,
       phenotype: phenotype,
@@ -781,10 +875,22 @@ export const api = {
     localStorage.setItem(getUserKey('pcos_risk'), JSON.stringify(result));
 
     try {
-      await fetch(`${API_BASE}/risk/assess`, {
+      const user = this.getUser() || {};
+      const bmi = user.weight_kg && user.height_cm
+        ? +(user.weight_kg / ((user.height_cm / 100) ** 2)).toFixed(1)
+        : 22.0;
+      await fetch(`${API_BASE}/risk-assessment/calculate`, {
         method: 'POST',
         headers: getHeaders(),
-        body: JSON.stringify(assessmentData)
+        body: JSON.stringify({
+          ...assessmentData,
+          avg_cycle_length: crit1 ? 42 : 28,
+          bmi,
+          excessive_hair_growth: crit2,
+          adult_acne: crit2,
+          insulin_resistance: Boolean(assessmentData.insulin_resistance_symptoms),
+          family_history: Boolean(assessmentData.family_history_pcos)
+        })
       });
     } catch (e) {
       console.warn('Backend risk post fallback');
@@ -902,5 +1008,21 @@ export const api = {
       top_symptoms: topSymptoms,
       lifestyle_summary: lifestyleSummary
     };
+  },
+
+  // ----------------------------------------
+  // CONTACT US
+  // ----------------------------------------
+  async submitContact(contactData) {
+    const res = await fetch(`${API_BASE}/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(contactData)
+    });
+    if (!res.ok) {
+      const msg = await parseErrorMessage(res, 'Could not send message. Please try again.');
+      throw new Error(msg);
+    }
+    return await res.json();
   }
 };
