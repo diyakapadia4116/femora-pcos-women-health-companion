@@ -1,19 +1,20 @@
 import React, { useState } from 'react';
-import { Activity, Lock, Mail, ArrowRight, Sparkles, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
 
-export default function LoginPage({ setCurrentRoute, onLoginSuccess, onShowToast }) {
+export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin, onShowToast }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      setErrorMsg('Please enter both email and password.');
+      setErrorMsg('Please enter both your email address and password.');
       return;
     }
 
@@ -23,29 +24,36 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onShowToast
     try {
       const data = await api.login(email, password);
       onLoginSuccess(data.user, data.access_token);
-      onShowToast(`Welcome back, ${data.user.full_name}!`);
-      setCurrentRoute('dashboard');
+      onShowToast(`Welcome back, ${data.user.full_name}.`);
     } catch (err) {
       console.error('Login error:', err);
-      setErrorMsg(err.message || 'Invalid email or password. Please verify your credentials or create a new account.');
+      setErrorMsg(err.message || 'Invalid email or password. Please verify your credentials.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDemo = async () => {
+    if (!onDemoLogin) return;
+    setDemoLoading(true);
+    setErrorMsg('');
+    try {
+      await onDemoLogin();
+    } catch (err) {
+      setErrorMsg(err.message || 'Demo login failed.');
+    } finally {
+      setDemoLoading(false);
     }
   };
 
   return (
     <div className="min-h-[calc(100vh-80px)] bg-[#F8FAFC] flex items-center justify-center p-4 sm:p-6 lg:p-12">
       <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
-
-        {/* Left Informational Panel matching Page 2 */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden">
-          {/* Subtle background decoration */}
-          <div className="absolute -top-24 -left-24 w-64 h-64 bg-teal-600/30 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-rose-500/20 rounded-full blur-3xl pointer-events-none"></div>
-
-          <div className="relative z-10 space-y-6">
+        {/* Left Informational Panel */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-teal-800 to-teal-900 text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+          <div className="relative z-10 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-full overflow-hidden shadow-sm border border-white/20 shrink-0">
+              <div className="w-11 h-11 rounded-full overflow-hidden shadow-sm border border-white/20 shrink-0">
                 <img src="/logo.jpg" alt="femora logo" className="w-full h-full object-cover" />
               </div>
               <div>
@@ -54,32 +62,38 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onShowToast
               </div>
             </div>
 
-            <div className="pt-4">
+            <div className="pt-2">
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
-                Welcome Back!
+                Welcome Back
               </h2>
-              <p className="text-teal-100 text-sm mt-3 leading-relaxed">
-                Your daily wellness tracking and personalized insights are just a step away.
+              <p className="text-teal-100 text-sm mt-2 leading-relaxed">
+                Sign in to access your cycle calendar, symptom history, lifestyle metrics, and doctor consultation summaries.
               </p>
             </div>
           </div>
+
+          <div className="relative z-10 pt-6 mt-6 border-t border-teal-700/60 text-xs text-teal-100 space-y-1">
+            <div className="font-bold text-white">Demo Credentials</div>
+            <div>Email: <code className="bg-white/10 px-1.5 py-0.5 rounded">sarah@example.com</code></div>
+            <div>Password: <code className="bg-white/10 px-1.5 py-0.5 rounded">Password123!</code></div>
+          </div>
         </div>
 
-        {/* Right Form Panel matching Page 2 */}
-        <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center">
+        {/* Right Form Panel */}
+        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
           <div className="max-w-md w-full mx-auto space-y-6">
             <div>
-              <h3 className="text-2xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
                 Log In to Your Account
-              </h3>
+              </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Enter your credentials to access your personal dashboard
+                Enter your credentials to continue to your dashboard
               </p>
             </div>
 
             {errorMsg && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{errorMsg}</span>
               </div>
             )}
@@ -87,53 +101,58 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onShowToast
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="login-email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Mail className="w-4 h-4" />
+                    <Mail className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <input
+                    id="login-email"
                     type="email"
                     required
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="abc@example.com"
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    placeholder="you@example.com"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
                   />
                 </div>
               </div>
 
               {/* Password */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Password
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4" />
+                    <Lock className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <input
+                    id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                    placeholder="Enter your password"
+                    className="w-full min-h-[44px] pl-10 pr-12 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 min-w-[44px] flex items-center justify-center text-slate-400 hover:text-slate-600"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
 
-              {/* Remember Me */}
-              <div className="flex items-center">
+              {/* Keep signed in */}
+              <div className="flex items-center min-h-[44px]">
                 <input
                   id="remember-me"
                   type="checkbox"
@@ -141,45 +160,57 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onShowToast
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 text-teal-700 border-slate-300 rounded focus:ring-teal-700"
                 />
-                <label htmlFor="remember-me" className="ml-2 block text-xs text-slate-600 font-medium">
-                  Remember me on this device for 30 days
+                <label htmlFor="remember-me" className="ml-2.5 block text-xs text-slate-600 font-medium cursor-pointer">
+                  Keep my session active on this browser
                 </label>
               </div>
 
-              {/* Submit Button matching Teal CTA */}
+              {/* Submit Button */}
               <button
                 type="submit"
-                disabled={isLoading}
-                className="w-full py-3.5 rounded-xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-98 flex items-center justify-center gap-2"
+                disabled={isLoading || demoLoading}
+                className="w-full min-h-[48px] py-3 rounded-xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-all shadow-md hover:shadow-teal-700/20 active:scale-98 flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {isLoading ? (
                   <span className="inline-flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    Authenticating...
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                    <span>Signing in...</span>
                   </span>
                 ) : (
                   <>
                     <span>Log In</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </>
                 )}
               </button>
             </form>
 
-            {/* Bottom Register Link */}
-            <p className="text-center text-xs text-slate-500 pt-4">
-              Don't have an account?{' '}
+            {onDemoLogin && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleDemo}
+                  disabled={isLoading || demoLoading}
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-roseTint-50 border border-rose-200 text-rose-800 font-bold text-xs hover:bg-rose-100/70 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <Sparkles className="w-4 h-4 text-rose-600" aria-hidden="true" />
+                  <span>{demoLoading ? 'Loading Demo Profile...' : 'One-Click Demo Login (Sarah Jenkins)'}</span>
+                </button>
+              </div>
+            )}
+
+            <p className="text-center text-xs text-slate-500 pt-2">
+              Need an account?{' '}
               <button
                 type="button"
                 onClick={() => setCurrentRoute('signup')}
-                className="font-bold text-teal-700 hover:underline"
+                className="font-bold text-teal-700 hover:underline min-h-[44px] inline-flex items-center"
               >
                 Sign Up
               </button>
             </p>
           </div>
         </div>
-
       </div>
     </div>
   );
