@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import AppHeader from './components/AppHeader';
@@ -6,6 +6,9 @@ import MobileBottomNav from './components/MobileBottomNav';
 import MobileDrawer from './components/MobileDrawer';
 import QuickLogModal from './components/QuickLogModal';
 import Toast from './components/Toast';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { useScrollTop } from './hooks/useScrollTop';
+import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
 // Immediate Pages
 import LandingPage from './pages/LandingPage';
@@ -34,25 +37,63 @@ const VALID_ROUTES = [
   'analytics', 'risk', 'personalized', 'reports', 'profile'
 ];
 
+const ROUTE_TITLES = {
+  landing: 'PCOS & Cycle Health Companion',
+  login: 'Log In',
+  signup: 'Create Account',
+  about: 'About Platform',
+  contact: 'Contact Us',
+  dashboard: 'Dashboard',
+  cycle: 'Cycle Tracker',
+  symptoms: 'Symptom Tracker',
+  lifestyle: 'Lifestyle Tracker',
+  analytics: 'Analytics',
+  risk: 'Risk Assessment',
+  personalized: 'Personalized Path',
+  reports: 'Doctor Reports',
+  profile: 'Profile',
+};
+
 export default function App() {
   const [currentRoute, setCurrentRoute] = useState('landing');
   const [user, setUser] = useState(() => api.getUser());
   const [toast, setToast] = useState({ message: '', type: 'success' });
+  const [isToastPaused, setIsToastPaused] = useState(false);
   const [isQuickLogOpen, setIsQuickLogOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
 
+  const scrollRef = useRef(null);
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+
+  const isAppView = Boolean(user) && !PUBLIC_ROUTES.includes(currentRoute);
+
+  useKeyboardOpen(isAppView);
+  useScrollTop(scrollRef, currentRoute, ROUTE_TITLES);
+
+  useEffect(() => {
+    document.documentElement.dataset.shell = isAppView ? 'app' : 'public';
+  }, [isAppView]);
+
+  useEffect(() => {
+    if (isDesktop && isMobileDrawerOpen) {
+      setIsMobileDrawerOpen(false);
+    }
+  }, [isDesktop, isMobileDrawerOpen]);
+
   const showToast = useCallback((message, type = 'success') => {
+    setIsToastPaused(false);
     setToast({ message, type });
   }, []);
 
   useEffect(() => {
-    if (!toast.message) return;
+    if (!toast.message || isToastPaused) return undefined;
+    const duration = toast.type === 'error' ? 6500 : 4500;
     const timer = setTimeout(() => {
       setToast({ message: '', type: 'success' });
-    }, 4500);
+    }, duration);
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, isToastPaused]);
 
   // Register global 401 handler for expired/invalid JWTs
   useEffect(() => {
@@ -81,7 +122,7 @@ export default function App() {
     }
   }, []);
 
-  // Scroll to top when route changes & fallback invalid routes cleanly
+  // Fallback invalid or unauthorized routes cleanly
   useEffect(() => {
     if (!VALID_ROUTES.includes(currentRoute)) {
       setCurrentRoute(user ? 'dashboard' : 'landing');
@@ -89,9 +130,7 @@ export default function App() {
     }
     if (!user && !PUBLIC_ROUTES.includes(currentRoute)) {
       setCurrentRoute('login');
-      return;
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [currentRoute, user]);
 
   const handleLoginSuccess = (userData, token) => {
@@ -130,10 +169,9 @@ export default function App() {
       setDataVersion((v) => v + 1);
     }
     setIsMobileDrawerOpen(false);
+    setIsQuickLogOpen(false);
     setCurrentRoute(route);
   };
-
-  const isAppView = Boolean(user) && !PUBLIC_ROUTES.includes(currentRoute);
 
   return (
     <div className="min-h-app bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-teal-100 selection:text-teal-900">
@@ -148,6 +186,7 @@ export default function App() {
         message={toast.message}
         type={toast.type}
         onClose={() => setToast({ message: '', type: 'success' })}
+        onPauseChange={setIsToastPaused}
       />
 
       <QuickLogModal
@@ -165,7 +204,7 @@ export default function App() {
             user={user}
             onLogout={handleLogout}
           />
-          <main id="main-content" className="flex-grow">
+          <main id="main-content" tabIndex={-1} className="flex-grow outline-none">
             {currentRoute === 'landing' && (
               <LandingPage setCurrentRoute={navigateTo} onDemoLogin={handleDemoLogin} user={user} />
             )}
@@ -193,7 +232,7 @@ export default function App() {
           </main>
         </>
       ) : (
-        <div className="flex min-h-screen lg:h-screen lg:overflow-hidden">
+        <div className="flex min-h-app lg:h-app lg:overflow-hidden print:h-auto print:overflow-visible print:block">
           {/* Desktop Sidebar */}
           <Sidebar
             currentRoute={currentRoute}
@@ -214,16 +253,20 @@ export default function App() {
           />
 
           {/* Right Main Panel */}
-          <div className="flex-1 min-w-0 flex flex-col lg:overflow-y-auto">
+          <div
+            ref={scrollRef}
+            className="flex-1 min-w-0 flex flex-col lg:overflow-y-auto lg:scroll-gutter overscroll-contain print:overflow-visible"
+          >
             <AppHeader
               user={user}
               currentRoute={currentRoute}
               setCurrentRoute={navigateTo}
+              isDrawerOpen={isMobileDrawerOpen}
               onOpenQuickLog={() => setIsQuickLogOpen(true)}
               onOpenMobileMenu={() => setIsMobileDrawerOpen(true)}
             />
 
-            <main id="main-content" className="flex-1 pb-24 md:pb-12">
+            <main id="main-content" tabIndex={-1} className="flex-1 pb-shell outline-none">
               <Suspense
                 fallback={
                   <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-6 animate-pulse" aria-busy="true">
@@ -303,10 +346,11 @@ export default function App() {
             </main>
           </div>
 
-          {/* Mobile Fixed Bottom Navigation */}
+          {/* Mobile & Tablet Fixed Bottom Navigation */}
           <MobileBottomNav
             currentRoute={currentRoute}
             setCurrentRoute={navigateTo}
+            isDrawerOpen={isMobileDrawerOpen}
             onOpenDrawer={() => setIsMobileDrawerOpen(true)}
           />
         </div>
