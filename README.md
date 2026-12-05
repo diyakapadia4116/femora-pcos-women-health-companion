@@ -47,7 +47,7 @@ pcos-companion/
 │   ├── schemas.py                   # Pydantic Request & Response Schemas
 │   ├── analytics_engine.py          # ML, Pearson Matrix & Rotterdam Scorer
 │   ├── auth_service.py              # Salted Cryptographic Authentication
-│   ├── seed_data.py                 # Initial Demo Patient Dataset (Sarah Jenkins)
+│   ├── seed_data.py                 # Initial Demo Patient Dataset (Krishna Shah)
 │   └── pcos_companion.db           # SQLite Database
 └── pcos-frontend/                   # React Vite Single Page App
     ├── index.html                   # HTML Entry Point
@@ -87,6 +87,6 @@ npm.cmd run dev
 ---
 
 ## 🔑 Demo Account Credentials
-- **Email:** `sarah@example.com`
+- **Email:** `krishna@example.com`
 - **Password:** `Password123!`
 - *(Or click the "One-Click Demo Login" button on the Landing / Login pages)*

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Printer,
   Download,
   CheckCircle2,
   Activity,
@@ -9,7 +8,6 @@ import {
   Droplet,
   Zap,
   RefreshCw,
-  Save,
   Trash2,
   FileText,
   Loader2
@@ -24,7 +22,6 @@ export default function ReportsPage({ user, onShowToast }) {
   const [savedReports, setSavedReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const loadReport = useCallback(async () => {
@@ -66,68 +63,6 @@ export default function ReportsPage({ user, onShowToast }) {
     } finally {
       setIsExportingPdf(false);
     }
-  };
-
-  const handleSaveSnapshot = async () => {
-    setIsSavingSnapshot(true);
-    try {
-      await api.generateReport('Health Consultation Summary', 'Consultation Summary');
-      if (onShowToast) onShowToast('Report snapshot saved to your history.');
-      const savedList = await api.getSavedReports().catch(() => []);
-      setSavedReports(Array.isArray(savedList) ? savedList : []);
-    } catch (err) {
-      if (onShowToast) onShowToast(err.message || 'Could not save report snapshot.', 'error');
-    } finally {
-      setIsSavingSnapshot(false);
-    }
-  };
-
-  const handleDownloadSummary = () => {
-    if (!report) return;
-    const todayIso = new Date().toISOString().split('T')[0];
-    const lines = [
-      'FEMORA — HEALTH CONSULTATION SUMMARY',
-      `Generated: ${todayIso}`,
-      '------------------------------------------------------------',
-      `Patient Name: ${user?.full_name || report.patient_name || 'User'}`,
-      `Age: ${user?.age || report.patient_age || 'Not set'}`,
-      `Height: ${user?.height_cm ? `${user.height_cm} cm` : 'Not set'}`,
-      `Weight: ${user?.weight_kg ? `${user.weight_kg} kg` : 'Not set'}`,
-      `BMI: ${report.patient_bmi ? `${report.patient_bmi} kg/m^2` : 'Not set'}`,
-      '',
-      'CYCLE SUMMARY',
-      report.cycle_summary
-        ? `Avg Cycle Length: ${report.cycle_summary.average_length} days | Regularity: ${report.cycle_summary.regularity} | Cycles Logged: ${report.cycle_summary.total_cycles}`
-        : 'No cycle logs recorded yet.',
-      '',
-      'TOP SYMPTOMS',
-      ...(report.top_symptoms?.length > 0
-        ? report.top_symptoms.map((s) => `- ${s.name}: ${s.severity} (${s.frequency})`)
-        : ['No symptom logs recorded yet.']),
-      '',
-      'LIFESTYLE SUMMARY',
-      report.lifestyle_summary
-        ? `Sleep: ${report.lifestyle_summary.avg_sleep} hrs | Stress: ${report.lifestyle_summary.avg_stress}/10 | Water: ${report.lifestyle_summary.avg_water}L | Activity: ${report.lifestyle_summary.avg_activity} mins avg`
-        : 'No lifestyle logs recorded yet.',
-      '',
-      'INFORMATIONAL ROTTERDAM SCREENING',
-      report.rotterdam_evaluation
-        ? `Pattern: ${report.rotterdam_evaluation.phenotype} | Criteria: ${report.rotterdam_evaluation.criteria_met} | Score: ${report.rotterdam_evaluation.risk_score}% (${report.rotterdam_evaluation.risk_category})`
-        : 'No risk assessment completed yet.',
-      '',
-      'Disclaimer: Self-tracked summary for physician discussion only; not a medical diagnosis.'
-    ];
-
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `femora_consultation_summary_${todayIso}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    if (onShowToast) onShowToast('Consultation summary downloaded.');
   };
 
   const handleDeleteSnapshot = async (id) => {
@@ -175,16 +110,16 @@ export default function ReportsPage({ user, onShowToast }) {
             Doctor Consultation Summary
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Export a structured analytical PDF report saved automatically as <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-semibold">name_date_time.pdf</code>, or save a dated snapshot.
+            Export a structured analytical PDF report saved automatically as <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-semibold">name_date_time.pdf</code>.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
+        <div className="w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={handleExportPdf}
             disabled={isExportingPdf}
             aria-busy={isExportingPdf}
-            className="col-span-2 femora-btn-primary femora-btn-sm rounded-xl px-4"
+            className="w-full sm:w-auto femora-btn-primary femora-btn-sm rounded-xl px-4"
           >
             {isExportingPdf ? (
               <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -192,36 +127,6 @@ export default function ReportsPage({ user, onShowToast }) {
               <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
             <span>Export PDF Report</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveSnapshot}
-            disabled={isSavingSnapshot}
-            aria-busy={isSavingSnapshot}
-            className="col-span-2 sm:col-span-1 femora-btn-soft femora-btn-sm rounded-xl px-4"
-          >
-            {isSavingSnapshot ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>Save Snapshot</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="femora-btn-secondary femora-btn-sm rounded-xl px-3.5"
-          >
-            <Printer className="w-4 h-4" aria-hidden="true" />
-            <span>Print</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadSummary}
-            className="femora-btn-secondary femora-btn-sm rounded-xl px-3.5 text-slate-600"
-          >
-            <FileText className="w-4 h-4" aria-hidden="true" />
-            <span>.TXT</span>
           </button>
         </div>
       </div>
@@ -480,7 +385,7 @@ export default function ReportsPage({ user, onShowToast }) {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-slate-500">Tap Save Snapshot above to keep a timestamped copy of your summary in your account.</p>
+          <p className="text-xs text-slate-500">No saved consultation snapshots in your account.</p>
         )}
       </div>
     </PageContainer>

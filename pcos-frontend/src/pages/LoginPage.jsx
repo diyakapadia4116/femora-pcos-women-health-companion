@@ -73,7 +73,7 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
 
           <div className="hidden lg:block relative z-10 pt-6 mt-6 border-t border-teal-700/60 text-xs text-teal-100 space-y-1">
             <div className="font-bold text-white">Demo Credentials</div>
-            <div>Email: <code className="bg-white/10 px-1.5 py-0.5 rounded">sarah@example.com</code></div>
+            <div>Email: <code className="bg-white/10 px-1.5 py-0.5 rounded">krishna@example.com</code></div>
             <div>Password: <code className="bg-white/10 px-1.5 py-0.5 rounded">Password123!</code></div>
           </div>
         </div>
@@ -201,13 +201,13 @@ export default function LoginPage({ setCurrentRoute, onLoginSuccess, onDemoLogin
                   ) : (
                     <Sparkles className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
                   )}
-                  <span>One-Click Demo Login (Sarah Jenkins)</span>
+                  <span>One-Click Demo Login (Krishna Shah)</span>
                 </button>
 
                 <div className="lg:hidden p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-800">Demo Credentials:</span>
                   <span>
-                    <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200">sarah@example.com</code>{' '}
+                    <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200">krishna@example.com</code>{' '}
                     / <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200">Password123!</code>
                   </span>
                 </div>

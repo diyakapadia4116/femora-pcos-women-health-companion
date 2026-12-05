@@ -257,7 +257,7 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
 
 @app.post("/api/auth/demo", response_model=Token)
 def demo_login(db: Session = Depends(get_db)):
-    demo_email = "sarah@example.com"
+    demo_email = "krishna@example.com"
     user = db.query(User).filter(User.email == demo_email).first()
     if not user:
         seed_database()

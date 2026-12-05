@@ -9,15 +9,25 @@ def seed_database():
     db: Session = SessionLocal()
 
     try:
-        existing_user = db.query(User).filter(User.email == "sarah@example.com").first()
+        legacy_user = db.query(User).filter(User.email == "sarah@example.com").first()
+        existing_user = db.query(User).filter(User.email == "krishna@example.com").first()
+        if legacy_user and not existing_user:
+            legacy_user.full_name = "Krishna Shah"
+            legacy_user.email = "krishna@example.com"
+            db.commit()
+            print("Migrated demo user to Krishna Shah.")
+            return
         if existing_user:
+            if existing_user.full_name != "Krishna Shah":
+                existing_user.full_name = "Krishna Shah"
+                db.commit()
             print("Demo user already exists in database.")
             return
 
         print("Seeding demo user and sample records...")
         user = User(
-            full_name="Sarah Jenkins",
-            email="sarah@example.com",
+            full_name="Krishna Shah",
+            email="krishna@example.com",
             password_hash=get_password_hash("Password123!"),
             phone_number="+1 (555) 902-1234",
             bio="Tracking irregular cycles, daily hormone-related symptoms, and lifestyle habits.",
@@ -182,7 +192,7 @@ def seed_database():
             db.add(r)
 
         db.commit()
-        print("Database seeded successfully with Sarah Jenkins profile!")
+        print("Database seeded successfully with Krishna Shah profile!")
     finally:
         db.close()
 
